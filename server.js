@@ -7,14 +7,10 @@ const path = require('node:path');
 const { Pool } = require('pg');
 
 const ROOT = __dirname;
-const DATA_DIR = path.join(ROOT, 'data');
-const PRODUCTS_FILE = path.join(DATA_DIR, 'products.json');
-const LEGACY_MARKER = path.join(DATA_DIR, '.legacy-imported');
 const SESSION_COOKIE = 'tm_admin_session';
 const SESSION_TTL = 8 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
-const sessions = new Map();
-const loginAttempts = new Map();
+let databaseReady;
 
 function loadEnv() {
   const file = path.join(ROOT, '.env');
@@ -60,14 +56,6 @@ const SEED_PRODUCTS = [
   { kode: '050', nama: 'Tali Rafia', satuan: 'PCS', merek: 'Lokal', kategori: 'Lainnya', eceran: 5000, grosir: 4500, bonus: false, aktif: false, foto: '', ket: 'Tali rafia gulung.' },
   { kode: '051', nama: 'Penggaris 30 cm', satuan: 'PCS', merek: 'Butterfly', kategori: 'Lainnya', eceran: 4000, grosir: 3500, bonus: false, aktif: true, foto: '', ket: 'Penggaris plastik 30 cm.' }
 ];
-
-fs.mkdirSync(DATA_DIR, { recursive: true });
-
-function readProducts() {
-  const products = JSON.parse(fs.readFileSync(PRODUCTS_FILE, 'utf8'));
-  if (!Array.isArray(products)) throw new Error('Product data must be an array.');
-  return products;
-}
 
 function normalizeProducts(products) {
   if (!Array.isArray(products)) return products;
@@ -173,11 +161,39 @@ async function initializeDatabase() {
     END;
     $$
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash text PRIMARY KEY,
+      expires_at timestamptz NOT NULL
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_login_attempts (
+      ip text PRIMARY KEY,
+      first_attempt timestamptz NOT NULL,
+      attempts integer NOT NULL
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key text PRIMARY KEY,
+      value text NOT NULL
+    )
+  `);
   const result = await pool.query('SELECT COUNT(*)::integer AS count FROM products');
   if (result.rows[0].count === 0) {
-    const initialProducts = fs.existsSync(PRODUCTS_FILE) ? readProducts() : SEED_PRODUCTS;
-    await replaceProducts(normalizeProducts(initialProducts));
+    await replaceProducts(normalizeProducts(SEED_PRODUCTS));
   }
+}
+
+function ensureDatabase() {
+  if (!databaseReady) {
+    databaseReady = initializeDatabase().catch((error) => {
+      databaseReady = undefined;
+      throw error;
+    });
+  }
+  return databaseReady;
 }
 
 function sendJson(response, status, body, extraHeaders) {
@@ -190,6 +206,18 @@ function sendJson(response, status, body, extraHeaders) {
 }
 
 async function readJson(request) {
+  if (request.body !== undefined) {
+    if (request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
+      return request.body;
+    }
+    try {
+      return JSON.parse(Buffer.isBuffer(request.body) ? request.body.toString('utf8') : request.body);
+    } catch {
+      const error = new Error('Request body must be valid JSON.');
+      error.status = 400;
+      throw error;
+    }
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
@@ -216,15 +244,18 @@ function getSessionToken(request) {
   return match ? match[1] : '';
 }
 
-function isAuthenticated(request) {
+function hashSessionToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+async function isAuthenticated(request) {
   const token = getSessionToken(request);
-  const expiresAt = sessions.get(token);
-  if (!expiresAt) return false;
-  if (expiresAt <= Date.now()) {
-    sessions.delete(token);
-    return false;
-  }
-  return true;
+  if (!token) return false;
+  const result = await pool.query(
+    'SELECT 1 FROM admin_sessions WHERE token_hash = $1 AND expires_at > now()',
+    [hashSessionToken(token)]
+  );
+  return result.rowCount > 0;
 }
 
 function setSessionCookie(response, token, maxAge) {
@@ -241,8 +272,9 @@ function checkOrigin(request) {
   } catch {
     originHost = '';
   }
-  const expectedOrigin = process.env.APP_ORIGIN ||
-    (request.socket.encrypted ? 'https://' : 'http://') + request.headers.host;
+  const forwardedProto = (request.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const protocol = forwardedProto || (request.socket.encrypted ? 'https' : 'http');
+  const expectedOrigin = process.env.APP_ORIGIN || protocol + '://' + request.headers.host;
   if (!originHost || originHost !== expectedOrigin) {
     const error = new Error('Request origin is not allowed.');
     error.status = 403;
@@ -250,20 +282,33 @@ function checkOrigin(request) {
   }
 }
 
-function loginIsLimited(ip) {
-  const entry = loginAttempts.get(ip);
-  if (!entry || Date.now() - entry.start > 15 * 60 * 1000) {
-    loginAttempts.delete(ip);
-    return false;
-  }
-  return entry.count >= 5;
+async function loginIsLimited(ip) {
+  const result = await pool.query(
+    `SELECT attempts FROM admin_login_attempts
+      WHERE ip = $1 AND first_attempt > now() - interval '15 minutes'`,
+    [ip]
+  );
+  return result.rowCount > 0 && result.rows[0].attempts >= 5;
 }
 
-function recordFailedLogin(ip) {
-  const now = Date.now();
-  const entry = loginAttempts.get(ip);
-  if (!entry || now - entry.start > 15 * 60 * 1000) loginAttempts.set(ip, { start: now, count: 1 });
-  else entry.count += 1;
+async function recordFailedLogin(ip) {
+  await pool.query(`
+    INSERT INTO admin_login_attempts (ip, first_attempt, attempts)
+    VALUES ($1, now(), 1)
+    ON CONFLICT (ip) DO UPDATE SET
+      attempts = CASE
+        WHEN admin_login_attempts.first_attempt <= now() - interval '15 minutes' THEN 1
+        ELSE admin_login_attempts.attempts + 1
+      END,
+      first_attempt = CASE
+        WHEN admin_login_attempts.first_attempt <= now() - interval '15 minutes' THEN now()
+        ELSE admin_login_attempts.first_attempt
+      END
+  `, [ip]);
+}
+
+async function clearLoginAttempts(ip) {
+  await pool.query('DELETE FROM admin_login_attempts WHERE ip = $1', [ip]);
 }
 
 function safeCompare(actual, expected) {
@@ -325,7 +370,7 @@ async function handleApi(request, response, pathname) {
   }
 
   if (pathname === '/api/session' && request.method === 'GET') {
-    if (!isAuthenticated(request)) {
+    if (!await isAuthenticated(request)) {
       sendJson(response, 401, { error: 'Admin session required.' });
       return;
     }
@@ -335,21 +380,25 @@ async function handleApi(request, response, pathname) {
 
   if (pathname === '/api/session' && request.method === 'POST') {
     checkOrigin(request);
-    const ip = request.socket.remoteAddress || 'unknown';
-    if (loginIsLimited(ip)) {
+    const forwardedFor = request.headers['x-forwarded-for'];
+    const ip = forwardedFor ? forwardedFor.split(',')[0].trim() : request.socket.remoteAddress || 'unknown';
+    if (await loginIsLimited(ip)) {
       sendJson(response, 429, { error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
       return;
     }
     const body = await readJson(request);
     if (!body || typeof body.username !== 'string' || typeof body.password !== 'string' ||
         !safeCompare(body.username, ADMIN_USERNAME) || !safeCompare(body.password, ADMIN_PASSWORD)) {
-      recordFailedLogin(ip);
+      await recordFailedLogin(ip);
       sendJson(response, 401, { error: 'Username atau password salah.' });
       return;
     }
-    loginAttempts.delete(ip);
+    await clearLoginAttempts(ip);
     const token = crypto.randomBytes(32).toString('base64url');
-    sessions.set(token, Date.now() + SESSION_TTL);
+    await pool.query(
+      'INSERT INTO admin_sessions (token_hash, expires_at) VALUES ($1, $2)',
+      [hashSessionToken(token), new Date(Date.now() + SESSION_TTL)]
+    );
     setSessionCookie(response, token, SESSION_TTL / 1000);
     sendJson(response, 200, { authenticated: true });
     return;
@@ -358,7 +407,7 @@ async function handleApi(request, response, pathname) {
   if (pathname === '/api/session' && request.method === 'DELETE') {
     checkOrigin(request);
     const token = getSessionToken(request);
-    sessions.delete(token);
+    if (token) await pool.query('DELETE FROM admin_sessions WHERE token_hash = $1', [hashSessionToken(token)]);
     setSessionCookie(response, '', 0);
     sendJson(response, 200, { authenticated: false });
     return;
@@ -366,7 +415,7 @@ async function handleApi(request, response, pathname) {
 
   if (pathname === '/api/products' && request.method === 'POST') {
     checkOrigin(request);
-    if (!isAuthenticated(request)) {
+    if (!await isAuthenticated(request)) {
       sendJson(response, 401, { error: 'Admin session required.' });
       return;
     }
@@ -379,18 +428,22 @@ async function handleApi(request, response, pathname) {
       return;
     }
     await replaceProducts(products);
-    fs.writeFileSync(LEGACY_MARKER, 'saved\n', 'utf8');
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('legacy-imported', 'saved')
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
+    );
     sendJson(response, 200, { products: await getProducts() });
     return;
   }
 
   if (pathname === '/api/products/migrate' && request.method === 'POST') {
     checkOrigin(request);
-    if (!isAuthenticated(request)) {
+    if (!await isAuthenticated(request)) {
       sendJson(response, 401, { error: 'Admin session required.' });
       return;
     }
-    if (fs.existsSync(LEGACY_MARKER)) {
+    const marker = await pool.query("SELECT 1 FROM app_settings WHERE key = 'legacy-imported'");
+    if (marker.rowCount > 0) {
       sendJson(response, 200, { imported: false });
       return;
     }
@@ -412,7 +465,10 @@ async function handleApi(request, response, pathname) {
         : product);
     });
     await replaceProducts(Array.from(merged.values()));
-    fs.writeFileSync(LEGACY_MARKER, 'migrated\n', 'utf8');
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('legacy-imported', 'migrated')
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
+    );
     sendJson(response, 200, { imported: true });
     return;
   }
@@ -420,7 +476,7 @@ async function handleApi(request, response, pathname) {
   sendJson(response, 404, { error: 'API route not found.' });
 }
 
-const server = http.createServer(async (request, response) => {
+async function handleRequest(request, response) {
   try {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname.startsWith('/api/')) await handleApi(request, response, url.pathname);
@@ -435,15 +491,38 @@ const server = http.createServer(async (request, response) => {
     });
     if (!error.status) console.error(error);
   }
-});
+}
 
-const port = Number(process.env.PORT || 3000);
-initializeDatabase().then(() => {
-  server.listen(port, '0.0.0.0', () => {
-    console.log('Toko Merah available at http://localhost:' + port);
+async function handleApiRequest(request, response) {
+  try {
+    await ensureDatabase();
+    const url = new URL(request.url, 'http://localhost');
+    await handleApi(request, response, url.pathname);
+  } catch (error) {
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
+    sendJson(response, error.status || 500, {
+      error: error.status ? error.message : 'Server error.'
+    });
+    if (!error.status) console.error(error);
+  }
+}
+
+const server = http.createServer(handleRequest);
+
+if (require.main === module) {
+  const port = Number(process.env.PORT || 3000);
+  ensureDatabase().then(() => {
+    server.listen(port, '0.0.0.0', () => {
+      console.log('Toko Merah available at http://localhost:' + port);
+    });
+  }).catch(async (error) => {
+    console.error('Failed to initialize the Neon database.', error);
+    await pool.end();
+    process.exitCode = 1;
   });
-}).catch(async (error) => {
-  console.error('Failed to initialize the Neon database.', error);
-  await pool.end();
-  process.exitCode = 1;
-});
+}
+
+module.exports = { handleApiRequest };
