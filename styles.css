@@ -264,7 +264,7 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
   .admin-sidebar-foot span{width:20px;text-align:center;font-size:19px}
   .admin-screen>.pad{--admin-gutter:clamp(24px,3vw,48px);width:100%;height:calc(100% - 8px);max-width:none;margin-left:0;margin-right:0;padding:26px var(--admin-gutter) 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .import-screen>.pad{height:100%}
-  .admin-screen>.pad>.admin-scroll-footer{position:relative;left:auto;bottom:auto;display:block;width:calc(100% + var(--admin-gutter) + var(--admin-gutter));margin-left:calc(0px - var(--admin-gutter));flex:none}
+  .admin-screen>.pad>.admin-scroll-footer{position:relative;left:auto;bottom:auto;display:block;width:calc(100% + var(--admin-gutter) + var(--admin-gutter));margin-top:auto;margin-left:calc(0px - var(--admin-gutter));flex:none}
   .admin-screen .title-mobile{display:none}
   .admin-screen .title-desktop{display:inline}
   .admin-screen .tabs{display:none}
