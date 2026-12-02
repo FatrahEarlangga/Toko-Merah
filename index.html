@@ -57,7 +57,7 @@ function rp(n){return 'Rp.'+Number(n||0).toLocaleString('id-ID')}
 function find(k){return products.filter(function(p){return p.kode===k})[0]}
 function photoFor(p){return p.foto||(p.nama==='Pulpen Faster C6'?IMG['product-faster-c6']:'')}
 function photoMarkup(p){var src=photoFor(p);return src?'<img alt="" src="'+esc(src)+'">':''}
-function setK(){app.style.setProperty('--k',Math.min(1,(app.clientWidth||403)/403))}
+function setK(){app.style.setProperty('--k',(app.clientWidth||403)/403)}
 window.addEventListener('resize',setK);
 
 /* ikon garis untuk bagian alur */
@@ -247,7 +247,7 @@ function resultsHtml(){
 function catOpts(sel,all){return (all?['Semua']:[]).concat(CATS).map(function(c){return '<option value="'+esc(c)+'"'+(c===sel?' selected':'')+'>'+(c==='Semua'?'Semua Kategori':esc(c))+'</option>'}).join('')}
 function pageProduk(){
   var t=S.q.trim();
-  var hdr='<div class="product-banner">'+STAGE(216,swooshA(-6,-9,422,211)+hdrEls('produk',-28),'#f9f3f3')+desktopPublicHeader('produk')+'</div>';
+  var hdr=desktopPublicHeader('produk')+'<div class="product-banner">'+STAGE(216,swooshA(-6,-9,422,211)+hdrEls('produk',-28),'#f9f3f3')+'</div>';
   return '<section class="screen">'+hdr+
    '<div class="pad stack" style="margin-top:2px;gap:14px">'+
    '<div><h1 class="page-title" style="font-family:var(--font)">Produk Kami</h1><p class="lead">'+(t?'Menampilkan produk untuk kata kunci':'Temukan berbagai kebutuhan alat tulis dan perlengkapan kantor di Toko Merah.')+'</p></div>'+
