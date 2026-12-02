@@ -46,7 +46,7 @@ function clearLegacyProducts(){
   catch(error){toast('Data sudah dipindahkan, tetapi salinan lama di browser tidak dapat dihapus.')}
 }
 
-var S={admin:false,q:'',cat:'Semua',aq:'',acat:'Semua',ast:'Semua',adminPage:1,editing:null,deleting:null,photo:'',errors:{},form:null,imp:null,loginErr:''};
+var S={admin:false,q:'',cat:'Semua',aq:'',acat:'Semua',ast:'Semua',adminPage:1,editing:null,deleting:null,photo:'',errors:{},form:null,imp:null,loginErr:'',loginUser:''};
 
 var app=document.getElementById('app');
 var toastEl=document.getElementById('toast');
@@ -265,21 +265,22 @@ function pageLogin(){
   e+=IM(IMG.shield,'left:157px;top:285px;width:89px;height:66px');
   e+=P('left:141px;top:357px;font-weight:700;font-size:20px;color:#c62828','Login Admin','pop nw');
   e+=P('left:46px;top:381px;font-size:13px;color:#8b1e1e','Silahkan masuk untuk mengelola data produk','pop nw');
-  e+='<form id="loginForm" novalidate>';
+  e+='<form id="loginForm" class="login-form" novalidate>';
   e+=P('left:50px;top:442px;width:320px;height:56px;border-radius:10px;border:1px solid #000;background:#fff','','fbox');
   e+=P('left:63px;top:450px;font-weight:700;font-size:12px;color:#8b1e1e;line-height:18px','<label for="user">Username</label>','pop nw');
   e+=IM(IMG.user,'left:61px;top:470px;width:23px;height:23px');
-  e+='<input class="fld" id="user" autocomplete="username" placeholder="Masukkan Username" style="left:89px;top:469px;width:270px">';
+  e+='<input class="fld" id="user" name="username" autocomplete="username" placeholder="Masukkan Username" value="'+esc(S.loginUser)+'" style="left:89px;top:469px;width:270px">';
   e+=P('left:50px;top:510px;width:320px;height:56px;border-radius:10px;border:1px solid #000;background:#fff','','fbox');
   e+=P('left:67px;top:516px;font-weight:700;font-size:12px;color:#8b1e1e;line-height:18px','<label for="pass">Password</label>','pop nw');
   e+=IM(IMG.padlock,'left:60px;top:536px;width:25px;height:25px');
-  e+='<input class="fld" id="pass" type="password" autocomplete="current-password" placeholder="Masukkan Password" style="left:89px;top:535px;width:215px">';
+  e+='<input class="fld" id="pass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan Password" style="left:89px;top:535px;width:215px">';
   e+='<button type="button" class="abs sbtn" id="eyeb" data-act="eye" aria-label="Tampilkan password" style="left:336px;top:530px;color:#555">'+ic('eye',22)+'</button>';
   e+='<button type="submit" class="abs" style="left:96px;top:585px;width:214px;height:38px;border:0;background:#8b1e1e;color:#fff;font-family:var(--font);font-weight:700;font-size:13px;cursor:pointer">Login</button>';
   e+='</form>';
   if(S.loginErr)e+=P('left:30px;top:633px;width:343px;text-align:center;font-size:11.5px;color:#d93a3a','<span role="alert">'+esc(S.loginErr)+'</span>','pop');
   e+=P('left:104px;top:683px;font-size:12px;color:#0d0101','Khusus Administrator Toko Merah','pop nw');
-  return STAGE(907,e,'#f9f3f3');
+  var desktop='<div class="login-desktop-view"><main class="login-desktop-main"><section class="login-welcome"><a class="login-brand" href="#beranda"><img src="'+IMG.bag+'" alt=""><span><b>Toko Merah</b><small>Condong Catur</small></span></a><span class="home-kicker">Panel Administrator</span><h2>Kelola toko dengan lebih mudah.</h2><p>Masuk untuk mengatur katalog, ketersediaan, dan data produk Toko Merah Condongcatur.</p><a class="login-back" href="#beranda">← Kembali ke toko</a></section><section class="login-card"><img class="login-shield" src="'+IMG.shield+'" alt=""><h1>Login Admin</h1><p>Silakan masuk untuk mengelola data produk.</p><form id="loginFormDesktop" class="login-form" novalidate><label class="login-field" for="desktop-user">Username<div class="login-input-wrap"><img src="'+IMG.user+'" alt=""><input id="desktop-user" name="username" autocomplete="username" placeholder="Masukkan Username" value="'+esc(S.loginUser)+'"></div></label><label class="login-field" for="desktop-pass">Password<div class="login-input-wrap"><img src="'+IMG.padlock+'" alt=""><input id="desktop-pass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan Password"><button type="button" class="login-eye" data-act="eye" aria-label="Tampilkan password">'+ic('eye',21)+'</button></div></label>'+(S.loginErr?'<p class="login-error" role="alert">'+esc(S.loginErr)+'</p>':'')+'<button type="submit" class="btn solid login-submit">Masuk ke Dashboard</button></form></section></main>'+wavesFlow('login-footer-flow')+'</div>';
+  return '<section class="login-route"><div class="login-mobile-view">'+STAGE(907,e,'#f9f3f3')+'</div>'+desktop+'</section>';
 }
 function adminHeader(){
   var r=cur(),productActive=r==='tambah'||r==='edit';
@@ -469,7 +470,7 @@ app.addEventListener('click',async function(ev){
   else if(a==='profile'){var pm=document.getElementById('pmenu');pm.hidden=!pm.hidden}
   else if(a==='ascust'){var pm2=document.getElementById('pmenu');if(pm2)pm2.hidden=true;if(S.admin)await logout('Kembali sebagai Customer')}
   else if(a==='toadmin'){go(S.admin?'admin':'login')}
-  else if(a==='eye'){var p=document.getElementById('pass');p.type=p.type==='password'?'text':'password'}
+  else if(a==='eye'){var form=t.closest('.login-form'),p=form&&form.querySelector('[name="password"]');if(p)p.type=p.type==='password'?'text':'password'}
   else if(a==='adminpage'){var page=Number(t.getAttribute('data-page'));if(Number.isInteger(page)&&page>0){S.adminPage=page;refreshAdmin()}}
   else if(a==='edit'){S.editing=k;go('edit')}
   else if(a==='del'){S.deleting=k;render()}
@@ -532,8 +533,9 @@ function num(s){var n=String(s).replace(/[^\d]/g,'');return n===''?NaN:Number(n)
 app.addEventListener('submit',async function(ev){
   ev.preventDefault();
   var id=ev.target.id;
-  if(id==='loginForm'){
-    var u=val('user').trim(),p=val('pass');
+  if(ev.target.classList.contains('login-form')){
+    var u=ev.target.elements.username.value.trim(),p=ev.target.elements.password.value;
+    S.loginUser=u;
     try{
       var legacy=getLegacyProducts();
       await api('/api/session',{method:'POST',body:JSON.stringify({username:u,password:p})});
@@ -544,6 +546,7 @@ app.addEventListener('submit',async function(ev){
       }
       products=(await api('/api/products')).products;
       S.loginErr='';
+      S.loginUser='';
       toast('Selamat datang, Admin');
       go('admin');
     }catch(error){
@@ -554,7 +557,6 @@ app.addEventListener('submit',async function(ev){
       }
       S.loginErr=error.status===401?'Username atau password salah. Periksa lagi lalu coba masuk kembali.':error.message;
       render();
-      var ue=document.getElementById('user');if(ue)ue.value=u;
     }
   }
   else if(id==='prodForm'){
