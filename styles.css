@@ -573,6 +573,13 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
   #app{
     overflow:visible;
   }
+  .admin-dashboard-screen>.admin-banner{
+    position:sticky;
+    top:0;
+    z-index:25;
+    background:var(--bg);
+    box-shadow:0 2px 10px rgba(80,20,20,.08);
+  }
   #app>.pwrap{
     position:fixed;
     top:calc(10px + env(safe-area-inset-top,0px));

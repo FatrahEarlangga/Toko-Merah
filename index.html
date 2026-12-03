@@ -323,7 +323,7 @@ function paginationHtml(total,page,pageSize){
 function tabs(cur){return '<div class="tabs"><a href="#admin"'+(cur==='admin'?' aria-current="page"':'')+'>Edit Produk</a><a href="#tambah"'+(cur==='tambah'?' aria-current="page"':'')+'>+ Tambah Produk</a></div>'}
 function pageAdmin(){
   var tot=products.length,ak=products.filter(function(p){return p.aktif}).length;
-  return '<section class="screen admin-screen">'+adminHeader()+'<div class="pad stack" style="margin-top:8px;gap:14px">'+
+  return '<section class="screen admin-screen admin-dashboard-screen">'+adminHeader()+'<div class="pad stack" style="margin-top:8px;gap:14px">'+
    '<div><h1 class="page-title" style="font-size:22px"><span class="title-mobile">Kelola Produk</span><span class="title-desktop">Dashboard Admin</span></h1><p class="lead" style="font-size:12px">Tambah, ubah dan atur produk.</p></div>'+tabs('admin')+
    '<div class="stats">'+
    '<div class="stat"><div class="icb"><img src="'+IMG.cube+'" alt="" width="108" height="106" style="max-width:100%;height:auto"></div><small>Total<br>Produk</small><b id="stT">'+tot+'</b></div>'+
