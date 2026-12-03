@@ -157,8 +157,7 @@ function mapArt(){
 }
 function pageLokasi(){
   var e='';
-  e+=swooshA(0,-6,420,210)+bandA(-179,223,675,225)+wavesA(-17,420,140);
-  e+=hdrEls('lokasi',0);
+  e+=bandA(-179,223,675,225)+wavesA(-17,420,140);
   e+=IM(IMG.store,'left:217px;top:261px;width:175px;height:136px;border-radius:10px;object-fit:cover');
   e+=P('left:16px;top:289px;width:194px;font-weight:500;font-size:13px;color:#000','<span style="color:#f00">Toko Merah Condongcatur</span> berada di tempat yang strategis, tempat dimana banyak kos-kos mahasiswa berada.','mont');
   e+=P('left:14px;top:456px;width:372px;height:151px;border-radius:38px;background:#f0e1e0;box-shadow:inset 0 4px 4px rgba(0,0,0,.25)','');
@@ -167,7 +166,8 @@ function pageLokasi(){
   e+='<a class="abs mont nw" href="'+MAPS+'" target="_blank" rel="noopener" style="left:94px;top:659px;font-weight:700;font-size:14px;color:#8b1e1e;text-decoration:underline">Cari Kami di Google Maps</a>';
   e+=mapArt();
   var desktop='<main class="public-main location-main"><div class="public-page-heading"><span class="home-kicker">Kunjungi Toko Merah</span><h1>Lokasi Toko</h1><p>Kami berada di kawasan Condongcatur, dekat dengan area kos dan aktivitas mahasiswa.</p></div><div class="location-grid"><article class="location-card"><img class="location-store" src="'+IMG.store+'" alt="Toko Merah Condongcatur"><div><h2>Toko Merah Condongcatur</h2><p>Temukan berbagai kebutuhan alat tulis dan perlengkapan kantor langsung di toko kami.</p><a class="btn solid sm" href="'+MAPS+'" target="_blank" rel="noopener">Buka Google Maps</a></div></article><article class="location-address"><img src="'+IMG.map+'" alt=""><div><h2>Alamat lengkap</h2><p>'+esc(ADDR)+'</p><a href="'+MAPS+'" target="_blank" rel="noopener">Petunjuk arah <span aria-hidden="true">→</span></a></div></article></div></main>';
-  return publicPageShell('lokasi',STAGE(907,e,'#f9f3f3'),desktop);
+  var mobileHeader='<div class="location-banner">'+STAGE(216,swooshA(-6,-9,422,211)+hdrEls('lokasi',-28),'#f9f3f3')+'</div>';
+  return publicPageShell('lokasi',mobileHeader+STAGE(691,e,'#f9f3f3',907,-216),desktop);
 }
 function pageKontak(){
   var e='';
