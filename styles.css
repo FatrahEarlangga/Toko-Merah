@@ -138,6 +138,7 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
 @media (prefers-reduced-motion:no-preference){.btn,.acts button{transition:filter .15s}.btn:hover{filter:brightness(.95)}}
 
 .desktop-public-header,.desktop-admin-sidebar,.title-desktop{display:none}
+.admin-dashboard-mobile-controls,.admin-dashboard-header-spacer{display:none}
 .public-route{min-height:100vh;background:var(--bg)}
 .desktop-public-view{display:none}
 .login-desktop-view{display:none}
@@ -573,12 +574,29 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
   #app{
     overflow:visible;
   }
-  .admin-dashboard-screen>.admin-banner{
-    position:sticky;
+  .admin-dashboard-header{
+    display:block;
+    position:fixed;
     top:0;
+    left:0;
+    right:0;
     z-index:25;
     background:var(--bg);
     box-shadow:0 2px 10px rgba(80,20,20,.08);
+  }
+  .admin-dashboard-header-spacer{
+    display:block;
+    height:calc(212px * var(--k) + 100px);
+  }
+  .admin-dashboard-mobile-controls{
+    display:flex;
+    padding-top:10px;
+    padding-bottom:10px;
+    background:var(--bg);
+  }
+  .admin-dashboard-screen .admin-dashboard-heading,
+  .admin-dashboard-content>.tabs{
+    display:none;
   }
   #app>.pwrap{
     position:fixed;
