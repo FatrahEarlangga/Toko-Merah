@@ -126,6 +126,8 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
 .dialog .pr{display:flex;gap:12px;align-items:center;background:var(--blush);border-radius:12px;padding:10px 14px;width:100%;text-align:left}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#2b1515;color:#fff;border-radius:999px;padding:9px 18px;font-size:12.5px;z-index:40;max-width:90vw}
 .pwrap{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:20}
+.desktop-profile{display:none}
+.desktop-header-actions{display:flex;align-items:center;gap:12px}
 .pbtn{border:2px solid #fff;border-radius:50%;padding:0;background:none;cursor:pointer;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25);line-height:0}
 .pmenu{position:absolute;top:42px;right:0;min-width:220px;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(60,20,20,.3);padding:6px;display:flex;flex-direction:column}
 .phead{padding:8px 10px;border-bottom:1px solid #eee3e2;margin-bottom:4px;display:flex;flex-direction:column}
@@ -156,6 +158,8 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
 @media (min-width:600px) and (max-width:767px){
   body{background:#f5eeee}
   #app{max-width:none;min-height:100vh;box-shadow:none}
+  #app>.pwrap{display:none}
+  .desktop-profile{display:block;position:relative;top:auto;right:auto}
   .desktop-public-header{
     position:sticky;
     top:0;
@@ -534,6 +538,8 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
 }
 
 @media (min-width:768px){
+  #app>.pwrap{display:none}
+  .desktop-profile{display:block;position:relative;top:auto;right:auto}
   .desktop-public-header{
     position:sticky;
     top:0;
@@ -564,6 +570,22 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
 }
 
 @media (max-width:599px){
+  #app{
+    overflow:visible;
+  }
+  #app>.pwrap{
+    position:fixed;
+    top:calc(10px + env(safe-area-inset-top,0px));
+    right:max(12px,env(safe-area-inset-right,0px));
+    z-index:40;
+  }
+  .product-banner{
+    position:sticky;
+    top:0;
+    z-index:25;
+    background:var(--bg);
+    box-shadow:0 2px 10px rgba(80,20,20,.08);
+  }
   .screen{
     background:
       radial-gradient(circle at 95% 20%, rgba(214,173,171,.16), transparent 12rem),
