@@ -81,7 +81,7 @@ function tkI(s){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 32 32" ar
 /* pembantu kanvas */
 function P(css,html,cls,tag){tag=tag||'div';return '<'+tag+' class="abs '+(cls||'')+'" style="'+css+'">'+html+'</'+tag+'>'}
 function IM(src,css,alt){return '<img class="abs" src="'+src+'" alt="'+(alt||'')+'" style="'+css+'">'}
-function STAGE(h,inner,bg){return '<section class="sw" style="height:calc('+h+'px * var(--k));background:'+(bg||'var(--bg)')+'"><div class="st" style="height:'+h+'px;width:403px">'+inner+'</div></section>'}
+function STAGE(h,inner,bg,innerHeight,top){return '<section class="sw" style="height:calc('+h+'px * var(--k));background:'+(bg||'var(--bg)')+'"><div class="st" style="height:'+(innerHeight||h)+'px;width:403px;top:'+(top||0)+'px">'+inner+'</div></section>'}
 function wavesA(l,w,h){return '<img class="abs" src="img/waves.png" alt="" style="left:'+l+'px;bottom:0;width:'+w+'px;height:'+h+'px;object-fit:cover;pointer-events:none">'}
 function swooshA(l,t,w,h){var sc=h/211;return '<img class="abs" src="img/swoosh.png" alt="" style="left:'+l+'px;top:'+t+'px;width:'+Math.round(403*sc)+'px;height:'+h+'px;pointer-events:none">'}
 function bandA(l,t,w,h,c){return '<img class="abs" src="img/band.png" alt="" style="left:0;top:'+t+'px;width:403px;height:'+h+'px;pointer-events:none">'}
@@ -135,8 +135,7 @@ function desktopHours(){
 /* ====== halaman publik ====== */
 function pageBeranda(){
   var e='';
-  e+=swooshA(0,0,422,211)+wavesA(-17,420,140);
-  e+=hdrEls('beranda',0);
+  e+=wavesA(-17,420,140);
   e+=P('left:4px;top:244px;width:312px;height:131px;border-radius:38px;background:#f0e1e0','');
   e+=P('left:23px;top:266px;width:292px;font-weight:500;font-size:14px;color:#000','<b style="color:#c62828;font-weight:700">Toko Merah Condongcatur</b> merupakan toko yang menyediakan berbagai kebutuhan alat tulis sekolah dan perkantoran bagi pelajar, mahasiswa, serta pekerja perkantoran.','mont');
   e+=IM(IMG.eraser,'left:289px;top:244px;width:115px;height:104px');
@@ -150,7 +149,8 @@ function pageBeranda(){
   e+=line1(25,676,355,'#7a4a4a')+line1(25,698,355,'#7a4a4a')+line1(25,720,355,'#7a4a4a');
   e+='<a class="cta" href="#info" style="left:163px;top:757px;width:225px;height:43px;border-radius:37px;background:#f0e1e0;border:1px solid #000"><img src="'+IMG.wa+'" alt="" width="28" height="28" style="margin-left:25px"><span class="mont nw" style="margin-left:6px;font-weight:500;font-size:16px;color:#000;margin-top:0">Contact us now!</span></a>';
   var desktop='<main class="public-main home-main"><section class="home-hero"><div class="home-intro"><span class="home-kicker">Selamat datang di Toko Merah</span><h1>Kebutuhan sekolah dan kantor, lengkap di satu tempat.</h1><p>Toko Merah Condongcatur menyediakan beragam alat tulis dan perlengkapan untuk pelajar, mahasiswa, serta pekerja perkantoran.</p><div class="home-actions"><a class="btn solid" href="#produk">Jelajahi Produk</a><a class="btn line" href="#lokasi">Lokasi Toko</a></div></div><div class="home-visual"><img class="home-eraser" src="'+IMG.eraser+'" alt=""><img class="home-pencil" src="'+IMG.pencil+'" alt=""></div></section><section class="home-details"><article class="home-story"><h2>Untuk belajar dan bekerja</h2><p>Temukan berbagai kebutuhan seperti kertas, pensil, pulpen, penghapus, binder, tali, sticky notes, dan perlengkapan penunjang aktivitas lainnya.</p><a href="#produk">Lihat semua produk <span aria-hidden="true">→</span></a></article><aside class="home-hours"><div class="desktop-section-title"><img src="'+IMG.alarm+'" alt=""><h2>Jam Operasional</h2></div>'+desktopHours()+'</aside></section></main>';
-  return publicPageShell('beranda',STAGE(907,e,'#f9f3f3'),desktop);
+  var mobileHeader='<div class="home-banner">'+STAGE(216,swooshA(-6,-9,422,211)+hdrEls('beranda',-28),'#f9f3f3')+'</div>';
+  return publicPageShell('beranda',mobileHeader+STAGE(691,e,'#f9f3f3',907,-216),desktop);
 }
 function mapArt(){
   return IM(IMG.map,'left:81px;top:687px;width:224px;height:112px','Peta lokasi Toko Merah');

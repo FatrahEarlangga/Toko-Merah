@@ -579,7 +579,7 @@ label.l,.l{display:block;color:var(--maroon);font-weight:700;font-size:13px;marg
     right:max(12px,env(safe-area-inset-right,0px));
     z-index:40;
   }
-  .product-banner{
+  .home-banner,.product-banner{
     position:sticky;
     top:0;
     z-index:25;
