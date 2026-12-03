@@ -386,7 +386,7 @@ function pageImpor(){
   e+=P('left:154px;top:587px;width:1px;height:55px;background:#000','')+P('left:255px;top:585px;width:1px;height:55px;background:#000','');
   e+='<button class="abs" data-act="doimpor"'+(ok?'':' disabled')+' style="left:72px;top:671px;width:257px;height:32px;border:0;border-radius:6px;background:#8b1e1e;color:#fff;font-family:var(--font);font-weight:700;font-size:12px;cursor:pointer;opacity:'+(ok?1:.5)+'">Impor Data</button>';
   if(m&&m.error)e+=P('left:30px;top:712px;width:343px;text-align:center;font-size:11.5px;color:#d93a3a','<span role="alert">'+esc(m.error)+'</span>','pop');
-  e+=P('left:40px;top:738px;width:323px;text-align:center;font-size:10.5px;color:#6f5a5a','Kolom yang dibaca: Kode, Nama Produk, Satuan, Merek, Kategori, Harga Eceran, Harga Grosir, Status. Kode yang sudah ada diperbarui, kode baru ditambahkan.','pop');
+  e+=P('left:40px;top:738px;width:323px;text-align:center;font-size:10.5px;color:#6f5a5a','Kolom yang dibaca: Kode, Nama (Nama Produk), Unit (Satuan), Merek/Merk, Kategori, Harga Jual (Harga atau Harga Eceran), Harga Grosir, Status. Kode yang sudah ada diperbarui, kode baru ditambahkan.','pop');
   var tot=ok?m.rows.length:0,nw=ok?m.baru:0,up=ok?m.upd:0;
   var info=m&&m.name?'<div class="import-file"><b>'+esc(m.name)+'</b><small>'+esc(m.size)+'</small></div>':'';
   var message=m&&m.error?'<p class="import-error" role="alert">'+esc(m.error)+'</p>':'';
@@ -607,9 +607,9 @@ function readXls(file){
         var kode=String(o.kode||o.kodeproduk||'').trim(),nama=String(o.nama||o.namaproduk||'').trim();
         if(!kode||!nama){skipped++;return}
         var st=String(o.status||o.aktif||'aktif').trim();
-        var ec=num(o.hargaeceran||o.eceran||o.harga),gr=num(o.hargagrosir||o.grosir);
+        var ec=num(o.hargajual||o.hargaeceran||o.eceran||o.harga),gr=num(o.hargagrosir||o.grosir);
         var kat=String(o.kategori||'Lainnya').trim();
-        m.rows.push({kode:kode,nama:nama,satuan:String(o.satuan||'PCS').toUpperCase(),merek:String(o.merek||'').trim(),kategori:CATS.indexOf(kat)>-1?kat:'Lainnya',eceran:isNaN(ec)?0:ec,grosir:isNaN(gr)?(isNaN(ec)?0:ec):gr,bonus:false,aktif:!/^(nonaktif|tidak|0|false|no)/i.test(st),foto:'',ket:''});
+        m.rows.push({kode:kode,nama:nama,satuan:String(o.satuan||o.unit||'PCS').toUpperCase(),merek:String(o.merek||o.merk||'').trim(),kategori:CATS.indexOf(kat)>-1?kat:'Lainnya',eceran:isNaN(ec)?0:ec,grosir:isNaN(gr)?(isNaN(ec)?0:ec):gr,bonus:false,aktif:!/^(nonaktif|tidak|0|false|no)/i.test(st),foto:'',ket:''});
       });
       m.rows.forEach(function(r){if(find(r.kode))m.upd++;else m.baru++});
       if(!m.rows.length)m.error='Tidak ada baris yang bisa dibaca. Pastikan kolom Kode dan Nama Produk ada di baris pertama.';
