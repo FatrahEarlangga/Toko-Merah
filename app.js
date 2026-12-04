@@ -97,6 +97,8 @@
   };
 
   var app = document.getElementById('app');
+  var featuredDrag = null;
+  var suppressFeaturedClickUntil = 0;
   var toastEl = document.getElementById('toast');
   var toastTimer;
   var lastRoute = '';
@@ -268,7 +270,7 @@
 
   function photoMarkup(product, showLabel) {
     if (product.foto) {
-      return '<img alt="' + esc(product.nama) + '" src="' + esc(product.foto) + '" loading="lazy">';
+      return '<img alt="' + esc(product.nama) + '" src="' + esc(product.foto) + '" loading="lazy" draggable="false">';
     }
     return '<div class="thumb-placeholder">' +
       icon(categoryIconName(product.kategori), showLabel ? 36 : 24, 1.8) +
@@ -640,7 +642,7 @@
 
     var sidebar = '<aside class="admin-sidebar">' +
       '<a class="admin-logo" href="#admin"><img src="' + IMG.logo + '" alt="Toko Merah Condongcatur"></a>' +
-      '<nav class="admin-nav" aria-label="Menu Admin">' +
+      '<nav class="admin-nav" aria-label="Menu Admin"><span class="admin-nav-indicator" aria-hidden="true"></span>' +
       navItems.map(function (item) {
         return '<a href="#' + item[0] + '"' + (item[3] ? ' class="active"' : '') + '>' + item[2] + item[1] + '</a>';
       }).join('') +
@@ -652,11 +654,12 @@
 
     var mobileBar = '<header class="admin-mobile-bar">' +
       '<div class="admin-mobile-top"><strong>Admin Toko Merah</strong>' +
-      '<div class="row" style="gap:6px"><a class="admin-mobile-pill" href="#beranda">Lihat Situs</a><button type="button" class="admin-mobile-pill" data-act="logout">Keluar</button></div></div>' +
-      '<nav class="admin-mobile-links" aria-label="Menu Admin Mobile">' +
+      '<div class="admin-mobile-actions"><a class="admin-mobile-action" href="#beranda"><span aria-hidden="true">↗</span>Lihat Situs</a><button type="button" class="admin-mobile-action" data-act="logout">Keluar</button></div></div>' +
+      '<nav class="admin-mobile-nav" aria-label="Navigasi Admin">' +
+      '<span class="admin-mobile-nav-label">Navigasi Admin</span><div class="admin-mobile-links"><span class="admin-mobile-indicator" aria-hidden="true"></span>' +
       navItems.map(function (item) {
         return '<a href="#' + item[0] + '"' + (item[3] ? ' class="active"' : '') + '>' + item[1] + '</a>';
-      }).join('') +
+      }).join('') + '</div>' +
       '</nav></header>';
 
     return '<div class="admin-layout">' + sidebar +
@@ -1014,6 +1017,52 @@
     return active ? { left: active.offsetLeft, width: active.offsetWidth } : null;
   }
 
+  function activeAdminNavPosition(navSelector) {
+    var nav = document.querySelector(navSelector);
+    var active = nav && nav.querySelector('a.active');
+    if (!nav || !active || !nav.getClientRects().length) return null;
+    return {
+      left: active.offsetLeft,
+      top: active.offsetTop,
+      width: active.offsetWidth,
+      height: active.offsetHeight
+    };
+  }
+
+  function moveAdminNavIndicator(navSelector, indicatorSelector, previous) {
+    var nav = document.querySelector(navSelector);
+    var indicator = nav && nav.querySelector(indicatorSelector);
+    var active = nav && nav.querySelector('a.active');
+    if (!nav || !indicator || !active) return;
+
+    var target = {
+      left: active.offsetLeft,
+      top: active.offsetTop,
+      width: active.offsetWidth,
+      height: active.offsetHeight
+    };
+    function setPosition(position) {
+      indicator.style.width = position.width + 'px';
+      indicator.style.height = position.height + 'px';
+      indicator.style.transform = 'translate(' + position.left + 'px, ' + position.top + 'px)';
+    }
+
+    if (!previous || !nav.getClientRects().length) {
+      indicator.style.transition = 'none';
+      setPosition(target);
+      void indicator.offsetWidth;
+      indicator.style.removeProperty('transition');
+      return;
+    }
+
+    indicator.style.transition = 'none';
+    setPosition(previous);
+    void indicator.offsetWidth;
+    indicator.style.removeProperty('transition');
+    void indicator.offsetWidth;
+    setPosition(target);
+  }
+
   function moveNavIndicators(previousPositions) {
     ['site-nav', 'mobile-nav-bar'].forEach(function (className) {
       var nav = document.querySelector('.' + className);
@@ -1062,9 +1111,12 @@
     }
     var routeChanged = route !== lastRoute;
     var previousNavPositions = {};
+    var previousAdminPositions = {};
     if (routeChanged) {
       previousNavPositions['site-nav'] = activeNavPosition(document.querySelector('.site-nav'));
       previousNavPositions['mobile-nav-bar'] = activeNavPosition(document.querySelector('.mobile-nav-bar'));
+      previousAdminPositions.mobile = activeAdminNavPosition('.admin-mobile-links');
+      previousAdminPositions.desktop = activeAdminNavPosition('.admin-nav');
       window.scrollTo(0, 0);
       lastRoute = route;
       app.classList.remove('page-enter');
@@ -1076,6 +1128,8 @@
       void app.offsetWidth;
       app.classList.add('page-enter');
       moveNavIndicators(previousNavPositions);
+      moveAdminNavIndicator('.admin-mobile-links', '.admin-mobile-indicator', previousAdminPositions.mobile);
+      moveAdminNavIndicator('.admin-nav', '.admin-nav-indicator', previousAdminPositions.desktop);
     }
     var cancelBtn = document.getElementById('dcancel');
     if (cancelBtn) cancelBtn.focus();
@@ -1412,6 +1466,50 @@
     toast(isTemplate ? 'Template Excel diunduh' : 'Data produk diekspor ke Excel');
   }
 
+  document.addEventListener('pointerdown', function (ev) {
+    if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+    var row = ev.target.closest('.featured-row');
+    if (!row || (ev.target === row && ev.offsetY >= row.clientHeight - 12)) return;
+    featuredDrag = {
+      row: row,
+      pointerId: ev.pointerId,
+      startX: ev.clientX,
+      startScroll: row.scrollLeft,
+      moved: false
+    };
+  });
+
+  document.addEventListener('pointermove', function (ev) {
+    if (!featuredDrag || featuredDrag.pointerId !== ev.pointerId) return;
+    var delta = ev.clientX - featuredDrag.startX;
+    if (!featuredDrag.moved && Math.abs(delta) < 6) return;
+    if (!featuredDrag.moved) {
+      featuredDrag.moved = true;
+      featuredDrag.row.classList.add('is-dragging');
+    }
+    ev.preventDefault();
+    featuredDrag.row.scrollLeft = featuredDrag.startScroll - delta;
+  });
+
+  function finishFeaturedDrag(ev) {
+    if (!featuredDrag || featuredDrag.pointerId !== ev.pointerId) return;
+    if (featuredDrag.moved) {
+      featuredDrag.row.classList.remove('is-dragging');
+      suppressFeaturedClickUntil = Date.now() + 150;
+      setTimeout(function () { suppressFeaturedClickUntil = 0; }, 150);
+    }
+    featuredDrag = null;
+  }
+
+  document.addEventListener('pointerup', finishFeaturedDrag);
+  document.addEventListener('pointercancel', finishFeaturedDrag);
+
+  app.addEventListener('click', function (ev) {
+    if (Date.now() >= suppressFeaturedClickUntil || !ev.target.closest('.featured-row')) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
+
   app.addEventListener('click', async function (ev) {
     var target = ev.target.closest('[data-act]');
     if (!ev.target.closest('.cselect') && state.openSelect) {
@@ -1522,7 +1620,14 @@
     } else if (act === 'carousel-prev' || act === 'carousel-next') {
       var rowEl = document.getElementById('featuredRow');
       if (rowEl) {
-        var delta = Math.max(260, Math.round(rowEl.clientWidth * 0.72));
+        var firstCard = rowEl.querySelector('.pcard');
+        var cardStep = firstCard
+          ? firstCard.getBoundingClientRect().width + (parseFloat(getComputedStyle(rowEl).columnGap) || 0)
+          : 0;
+        var visibleCards = cardStep ? Math.floor(rowEl.clientWidth / cardStep) : 0;
+        var delta = cardStep
+          ? cardStep * Math.max(1, visibleCards - 1)
+          : Math.max(260, Math.round(rowEl.clientWidth * 0.72));
         rowEl.scrollBy({ left: act === 'carousel-next' ? delta : -delta, behavior: 'smooth' });
       }
     } else if (act === 'gosearch') {

@@ -43,6 +43,10 @@ body {
   padding: 0;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
@@ -320,11 +324,16 @@ p {
 .site-nav a {
   position: relative;
   z-index: 1;
-  padding: 8px 14px;
+  display: flex;
+  flex: 0 0 84px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
   border-radius: 999px;
   color: var(--maroon);
   font-size: 13px;
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 0.16s ease, color 0.16s ease;
@@ -952,6 +961,10 @@ p {
   box-shadow: var(--shadow-md);
 }
 
+.featured-row .pcard:hover {
+  transform: none;
+}
+
 .pcard-media {
   position: relative;
   width: 100%;
@@ -973,6 +986,15 @@ p {
 
 .pcard:hover .pcard-media img {
   transform: scale(1.04);
+}
+
+.featured-row .pcard:hover .pcard-media img {
+  transform: none;
+}
+
+.featured-row .pcard-media img {
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
 .thumb-placeholder {
@@ -1063,11 +1085,26 @@ p {
   display: flex;
   gap: 14px;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: none;
   scroll-behavior: smooth;
   padding: 4px 2px 14px;
   scrollbar-color: rgba(139, 30, 30, 0.35) rgba(139, 30, 30, 0.08);
   scrollbar-width: thin;
+}
+
+.featured-row .pcard {
+  cursor: grab;
+}
+
+.featured-row.is-dragging {
+  cursor: grabbing;
+  scroll-behavior: auto;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.featured-row.is-dragging .pcard {
+  cursor: grabbing;
 }
 
 .featured-row::-webkit-scrollbar {
@@ -1094,6 +1131,10 @@ p {
 }
 
 @media (max-width: 767px) {
+  .featured-row {
+    scroll-snap-type: x proximity;
+  }
+
   .featured-row .pcard {
     flex: 0 0 210px;
   }
@@ -1707,9 +1748,21 @@ p {
 }
 
 .admin-nav {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.admin-nav-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  transition: transform 0.48s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .admin-nav a,
@@ -1731,11 +1784,20 @@ p {
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
+.admin-nav a {
+  position: relative;
+  z-index: 1;
+}
+
 .admin-nav a:hover,
-.admin-nav a.active,
 .admin-sidebar-foot a:hover,
 .admin-sidebar-foot button:hover {
   background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.admin-nav a.active {
+  background: transparent;
   color: #fff;
 }
 
@@ -2773,6 +2835,7 @@ textarea.inp {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    flex-wrap: wrap;
   }
 
   .admin-mobile-top strong {
@@ -2780,39 +2843,82 @@ textarea.inp {
     font-size: 15px;
   }
 
-  .admin-mobile-links {
+  .admin-mobile-actions {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .admin-mobile-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    background: transparent;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .admin-mobile-nav {
     margin-top: 10px;
-    overflow-x: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .admin-mobile-nav-label {
+    display: block;
+    margin-bottom: 6px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .admin-mobile-links {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .admin-mobile-indicator {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    background: #fff;
+    pointer-events: none;
+    transition: transform 0.48s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .admin-mobile-links a {
-    flex: none;
-    padding: 6px 12px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 7px 8px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: transparent;
     color: #fff;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     text-decoration: none;
   }
 
   .admin-mobile-links a.active {
-    background: #fff;
+    border-color: transparent;
+    background: transparent;
     color: var(--maroon);
-  }
-
-  .admin-mobile-pill {
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 0;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
   }
 
   .arow {
@@ -2937,7 +3043,7 @@ textarea.inp {
 
 #app.page-enter > .public-shell .public-main,
 #app.page-enter > .login-shell,
-#app.page-enter > .admin-layout {
+#app.page-enter > .admin-layout > .admin-workspace > .admin-content {
   animation: routeEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
