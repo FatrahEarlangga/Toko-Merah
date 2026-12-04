@@ -335,12 +335,12 @@
     var header = '<header class="site-header"><div class="container">' +
       '<div class="site-header-inner">' +
       '<a class="brand-link" href="#beranda"><img src="' + IMG.logo + '" alt="Toko Merah Condongcatur"></a>' +
-      '<nav class="site-nav" aria-label="Navigasi utama">' + navLinks + '</nav>' +
+      '<nav class="site-nav" aria-label="Navigasi utama"><span class="nav-indicator" aria-hidden="true"></span>' + navLinks + '</nav>' +
       '<div class="header-actions">' +
       '<button class="search-trigger" type="button" data-act="gosearch" aria-label="Cari produk">' + icon('search', 18) + '</button>' +
       profileMenu() +
       '</div></div>' +
-      '<nav class="mobile-nav-bar" aria-label="Navigasi mobile">' + navLinks + '</nav>' +
+      '<nav class="mobile-nav-bar" aria-label="Navigasi mobile"><span class="nav-indicator" aria-hidden="true"></span>' + navLinks + '</nav>' +
       '</div></header>';
 
     var footer = '<footer class="site-footer"><div class="container"><div class="footer-card">' +
@@ -1008,6 +1008,41 @@
     return ROUTES[hash] ? hash : 'beranda';
   }
 
+  function activeNavPosition(nav) {
+    if (!nav || !nav.getClientRects().length) return null;
+    var active = nav && nav.querySelector('a[aria-current="page"]');
+    return active ? { left: active.offsetLeft, width: active.offsetWidth } : null;
+  }
+
+  function moveNavIndicators(previousPositions) {
+    ['site-nav', 'mobile-nav-bar'].forEach(function (className) {
+      var nav = document.querySelector('.' + className);
+      var indicator = nav && nav.querySelector('.nav-indicator');
+      var active = nav && nav.querySelector('a[aria-current="page"]');
+      if (!indicator || !active) return;
+
+      var target = { left: active.offsetLeft, width: active.offsetWidth };
+      var previous = previousPositions[className];
+      if (!previous || !nav.getClientRects().length) {
+        indicator.style.transition = 'none';
+        indicator.style.width = target.width + 'px';
+        indicator.style.transform = 'translateX(' + target.left + 'px)';
+        void indicator.offsetWidth;
+        indicator.style.removeProperty('transition');
+        return;
+      }
+
+      indicator.style.transition = 'none';
+      indicator.style.width = previous.width + 'px';
+      indicator.style.transform = 'translateX(' + previous.left + 'px)';
+      void indicator.offsetWidth;
+      indicator.style.removeProperty('transition');
+      void indicator.offsetWidth;
+      indicator.style.width = target.width + 'px';
+      indicator.style.transform = 'translateX(' + target.left + 'px)';
+    });
+  }
+
   function render() {
     var route = currentRoute();
     if (ADMIN_ROUTES[route] && !state.admin) {
@@ -1025,13 +1060,23 @@
       location.hash = 'admin';
       return;
     }
-    if (route !== lastRoute) {
+    var routeChanged = route !== lastRoute;
+    var previousNavPositions = {};
+    if (routeChanged) {
+      previousNavPositions['site-nav'] = activeNavPosition(document.querySelector('.site-nav'));
+      previousNavPositions['mobile-nav-bar'] = activeNavPosition(document.querySelector('.mobile-nav-bar'));
       window.scrollTo(0, 0);
       lastRoute = route;
+      app.classList.remove('page-enter');
     }
     app.classList.toggle('theme-notebook', ENABLE_NOTEBOOK_BG);
     var ambientBg = ENABLE_NOTEBOOK_BG ? '<div class="ambient-bg" aria-hidden="true"><span></span><span></span><span></span></div>' : '';
     app.innerHTML = ambientBg + ROUTES[route]() + (state.viewing ? productModalHtml() : '') + (state.deleting ? deleteDialogHtml() : '') + (state.deletingCat ? deleteCatDialogHtml() : '');
+    if (routeChanged) {
+      void app.offsetWidth;
+      app.classList.add('page-enter');
+      moveNavIndicators(previousNavPositions);
+    }
     var cancelBtn = document.getElementById('dcancel');
     if (cancelBtn) cancelBtn.focus();
     else if (state.viewing) {
