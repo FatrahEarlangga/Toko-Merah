@@ -19,7 +19,7 @@ var INSTAGRAM='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAlCAYAAAAwYKu
 var ADDR='Jl. Sukoharjo No.5, Sanggrahan, Condongcatur, Kec. Depok, Kabupaten Sleman, Daerah Istimewa Yogyakarta 55281';
 var MAPS='https://maps.app.goo.gl/PvGs24HsdU44Firy7';
 var HOURS=[['Senin – Kamis','08.00'],['Jumat','09.00'],['Sabtu','08.00'],['Minggu','09.00']];
-var IMG={};['bag','book','search','eraser','pencil','wa','alarm','phone','headset','store','box','emptybox','shield','padlock','user','cube','check','cross','circle','fileplus','link','upload','tag','bookmark','map','pin','swoosh','band','admin-bag','admin-home','admin-box','admin-download','admin-logout','waves-desktop','product-faster-c6','instagram'].forEach(function(n){IMG[n]='img/'+n+'.png'});
+var IMG={};['bag','book','search','wa','alarm','phone','headset','store','box','emptybox','shield','padlock','user','cube','check','cross','circle','fileplus','link','upload','tag','bookmark','map','pin','swoosh','band','admin-bag','admin-home','admin-box','admin-download','admin-logout','waves-desktop','product-faster-c6','instagram'].forEach(function(n){IMG[n]='img/'+n+'.png'});IMG.logo='img/toko-merah-logo.jpeg';
 var products=[];
 async function api(path,options){
   options=options||{};
@@ -100,18 +100,12 @@ function hdrEls(active,dy){
     out+='<a class="abs mont nw" href="#'+l[0]+'" style="left:'+l[2]+'px;top:'+(66+dy)+'px;font-weight:600;font-size:12px;line-height:16px;color:'+(l[0]===active?'#fff':'#8b1e1e')+';text-decoration:none"'+(l[0]===active?' aria-current="page"':'')+'>'+l[1]+'</a>';
   });
   out+='<button class="abs sbtn" data-act="gosearch" aria-label="Cari produk" style="left:317px;top:'+(59+dy)+'px;width:31px;height:31px"><img src="'+IMG.search+'" alt="" width="31" height="31"></button>';
-  out+=IM(IMG.bag,'left:120px;top:'+(72+dy)+'px;width:163px;height:109px;object-fit:contain');
-  out+=P('left:176px;top:'+(165+dy)+'px;font-weight:500;font-size:16px;color:#0d0101','TOKO','mont nw');
-  out+=P('left:113px;top:'+(186+dy)+'px;font-weight:800;font-size:22px;color:#d03030;letter-spacing:22px','MERAH','mont nw');
-  out+=P('left:122px;top:'+(210+dy)+'px;font-weight:500;font-size:16px;color:#0d0101','CONDONGCATUR','mont nw');
+  out+=IM(IMG.logo,'left:35px;top:'+(90+dy)+'px;width:333px;height:139px;object-fit:contain','Toko Merah Condong Catur');
   return out;
 }
 /* header merek (admin, info, login) */
 function brandEls(){
-  return swooshA(0,29,492,246)+IM(IMG.bag,'left:79px;top:25px;width:244px;height:163px')+
-   P('left:105px;top:154px;font-weight:700;font-size:32px;color:#c62828','Toko Merah','pop nw')+
-   P('left:150px;top:192px;font-size:13px;color:#8b1e1e','Condong Catur','pop nw')+
-   line1(0,202,141)+line1(262,202,141);
+  return swooshA(0,29,492,246)+IM(IMG.logo,'left:40px;top:31px;width:323px;height:135px;object-fit:contain','Toko Merah Condong Catur');
 }
 function hoursList(x,w,top,rowH,color,right,fs){
   var out='';
@@ -123,7 +117,7 @@ function hoursList(x,w,top,rowH,color,right,fs){
 function waLink(){return 'https://wa.me/'+WA+'?text='+encodeURIComponent('Halo Toko Merah, saya ingin menanyakan ketersediaan produk.')}
 function desktopPublicHeader(active){
   var links=[['beranda','Tentang Kami'],['lokasi','Lokasi'],['produk','Produk'],['kontak','Kontak']];
-  return '<header class="desktop-public-header"><a class="desktop-brand" href="#beranda"><b>Toko Merah</b><small>Condong Catur</small></a><div class="desktop-header-actions"><nav>'+links.map(function(link){return '<a href="#'+link[0]+'"'+(active===link[0]?' aria-current="page"':'')+'>'+link[1]+'</a>'}).join('')+'</nav>'+profile(true)+'</div></header>';
+  return '<header class="desktop-public-header"><a class="desktop-brand" href="#beranda"><img src="'+IMG.logo+'" alt="Toko Merah Condong Catur"></a><div class="desktop-header-actions"><nav>'+links.map(function(link){return '<a href="#'+link[0]+'"'+(active===link[0]?' aria-current="page"':'')+'>'+link[1]+'</a>'}).join('')+'</nav>'+profile(true)+'</div></header>';
 }
 function publicPageShell(active,mobile,main){
   return '<section class="public-route"><div class="mobile-public-view">'+mobile+'</div><div class="desktop-public-view">'+desktopPublicHeader(active)+main+wavesFlow('public-footer-flow')+'</div></section>';
@@ -138,17 +132,15 @@ function pageBeranda(){
   e+=wavesA(-17,420,140);
   e+=P('left:4px;top:244px;width:312px;height:131px;border-radius:38px;background:#f0e1e0','');
   e+=P('left:23px;top:266px;width:292px;font-weight:500;font-size:14px;color:#000','<b style="color:#c62828;font-weight:700">Toko Merah Condongcatur</b> merupakan toko yang menyediakan berbagai kebutuhan alat tulis sekolah dan perkantoran bagi pelajar, mahasiswa, serta pekerja perkantoran.','mont');
-  e+=IM(IMG.eraser,'left:289px;top:244px;width:115px;height:104px');
   e+=P('left:107px;top:388px;width:281px;height:215px;border-radius:38px;background:#f0e1e0','');
   e+=P('left:138px;top:404px;width:233px;text-align:right;font-weight:500;font-size:13px;color:#000','<b style="color:#c62828;font-weight:700">Toko Merah Condongcatur</b> menyediakan beragam produk alat tulis dan perlengkapan sekolah maupun perkantoran, mulai dari kertas, pensil, pulpen, penghapus, binder, tali, sticky notes, hingga berbagai perlengkapan penunjang aktivitas belajar dan kerja lainnya.','pop');
-  e+=IM(IMG.pencil,'left:0;top:452px;width:161px;height:140px');
   e+=P('left:25px;top:613px;width:355px;height:134px;border-radius:38px;background:#d6adab','');
   e+=IM(IMG.alarm,'left:64px;top:626px;width:32px;height:32px');
   e+=P('left:103px;top:632px;font-weight:700;font-size:16px;color:#ff0000','Jam Operasional','mont nw');
   e+=hoursList(47,315,655,22,'#000',true,14);
   e+=line1(25,676,355,'#7a4a4a')+line1(25,698,355,'#7a4a4a')+line1(25,720,355,'#7a4a4a');
   e+='<a class="cta" href="#info" style="left:163px;top:757px;width:225px;height:43px;border-radius:37px;background:#f0e1e0;border:1px solid #000"><img src="'+IMG.wa+'" alt="" width="28" height="28" style="margin-left:25px"><span class="mont nw" style="margin-left:6px;font-weight:500;font-size:16px;color:#000;margin-top:0">Contact us now!</span></a>';
-  var desktop='<main class="public-main home-main"><section class="home-hero"><div class="home-intro"><span class="home-kicker">Selamat datang di Toko Merah</span><h1>Kebutuhan sekolah dan kantor, lengkap di satu tempat.</h1><p>Toko Merah Condongcatur menyediakan beragam alat tulis dan perlengkapan untuk pelajar, mahasiswa, serta pekerja perkantoran.</p><div class="home-actions"><a class="btn solid" href="#produk">Jelajahi Produk</a><a class="btn line" href="#lokasi">Lokasi Toko</a></div></div><div class="home-visual"><img class="home-eraser" src="'+IMG.eraser+'" alt=""><img class="home-pencil" src="'+IMG.pencil+'" alt=""></div></section><section class="home-details"><article class="home-story"><h2>Untuk belajar dan bekerja</h2><p>Temukan berbagai kebutuhan seperti kertas, pensil, pulpen, penghapus, binder, tali, sticky notes, dan perlengkapan penunjang aktivitas lainnya.</p><a href="#produk">Lihat semua produk <span aria-hidden="true">→</span></a></article><aside class="home-hours"><div class="desktop-section-title"><img src="'+IMG.alarm+'" alt=""><h2>Jam Operasional</h2></div>'+desktopHours()+'</aside></section></main>';
+  var desktop='<main class="public-main home-main"><section class="home-hero"><div class="home-intro"><span class="home-kicker">Selamat datang di Toko Merah</span><h1>Kebutuhan sekolah dan kantor, lengkap di satu tempat.</h1><p>Toko Merah Condongcatur menyediakan beragam alat tulis dan perlengkapan untuk pelajar, mahasiswa, serta pekerja perkantoran.</p><div class="home-actions"><a class="btn solid" href="#produk">Jelajahi Produk</a><a class="btn line" href="#lokasi">Lokasi Toko</a></div></div><div class="home-visual"><img class="home-logo" src="'+IMG.logo+'" alt="Toko Merah Condong Catur"></div></section><section class="home-details"><article class="home-story"><h2>Untuk belajar dan bekerja</h2><p>Temukan berbagai kebutuhan seperti kertas, pensil, pulpen, penghapus, binder, tali, sticky notes, dan perlengkapan penunjang aktivitas lainnya.</p><a href="#produk">Lihat semua produk <span aria-hidden="true">→</span></a></article><aside class="home-hours"><div class="desktop-section-title"><img src="'+IMG.alarm+'" alt=""><h2>Jam Operasional</h2></div>'+desktopHours()+'</aside></section></main>';
   var mobileHeader='<div class="home-banner">'+STAGE(216,swooshA(-6,-9,422,211)+hdrEls('beranda',-28),'#f9f3f3')+'</div>';
   return publicPageShell('beranda',mobileHeader+STAGE(691,e,'#f9f3f3',907,-216),desktop);
 }
@@ -173,9 +165,7 @@ function pageKontak(){
   var e='';
   e+=wavesA(-17,420,140)+bandA(-58,97,612,204,'#f1dfde');
   e+=backLink('#8b1e1e');
-  e+=IM(IMG.book,'left:29px;top:24px;width:145px;height:96px');
-  e+=P('left:138px;top:40px;font-weight:700;font-size:32px;color:#c62828','Toko Merah','pop nw');
-  e+=P('left:145px;top:79px;font-size:12px;color:#444','Stationary &amp; Office Supplies','pop nw');
+  e+=IM(IMG.logo,'left:35px;top:5px;width:333px;height:139px;object-fit:contain','Toko Merah Condong Catur');
   e+=P('left:26px;top:147px;font-weight:700;font-size:24px;color:#8b1e1e','Hubungi Kami','pop nw');
   e+=P('left:25px;top:178px;font-size:12px;color:#444;width:340px','Punya pertanyaan<br>atau membutuhkan informasi produk?<br>Hubungi kami melalui informasi kontak di bawah ini.','pop');
   e+=P('left:20px;top:306px;width:363px;height:164px;border-radius:22px;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.12)','');
@@ -211,10 +201,7 @@ function pageInfo(){
   e+=wavesA(0,405,135);
   e+=swooshA(-7,32,492,246);
   e+=backLink('#fff');
-  e+=IM(IMG.bag,'left:79px;top:26px;width:244px;height:163px');
-  e+=P('left:105px;top:155px;font-weight:700;font-size:32px;color:#c62828','Toko Merah','pop nw');
-  e+=P('left:150px;top:193px;font-size:13px;color:#8b1e1e','Condong Catur','pop nw');
-  e+=line1(0,203,141)+line1(262,203,141);
+  e+=IM(IMG.logo,'left:40px;top:31px;width:323px;height:135px;object-fit:contain','Toko Merah Condong Catur');
   e+=P('left:57px;top:249px;font-weight:700;font-size:24px;color:#c62828','Butuh Informasi Produk?','pop nw');
   e+=P('left:78px;top:285px;font-size:13px;color:#8b1e1e','Ingin memastikan ketersediaan produk?','pop nw');
   e+=P('left:97px;top:305px;font-size:12px;color:#8b1e1e','Hubungi toko kami melalu Whatsapp.','pop nw');
@@ -282,15 +269,15 @@ function pageLogin(){
   e+='</form>';
   if(S.loginErr)e+=P('left:30px;top:633px;width:343px;text-align:center;font-size:11.5px;color:#d93a3a','<span role="alert">'+esc(S.loginErr)+'</span>','pop');
   e+=P('left:104px;top:683px;font-size:12px;color:#0d0101','Khusus Administrator Toko Merah','pop nw');
-  var desktop='<div class="login-desktop-view"><main class="login-desktop-main"><section class="login-welcome"><a class="login-brand" href="#beranda"><img src="'+IMG.bag+'" alt=""><span><b>Toko Merah</b><small>Condong Catur</small></span></a><span class="home-kicker">Panel Administrator</span><h2>Kelola toko dengan lebih mudah.</h2><p>Masuk untuk mengatur katalog, ketersediaan, dan data produk Toko Merah Condongcatur.</p><a class="login-back" href="#beranda">← Kembali ke toko</a></section><section class="login-card"><img class="login-shield" src="'+IMG.shield+'" alt=""><h1>Login Admin</h1><p>Silakan masuk untuk mengelola data produk.</p><form id="loginFormDesktop" class="login-form" novalidate><label class="login-field" for="desktop-user">Username<div class="login-input-wrap"><img src="'+IMG.user+'" alt=""><input id="desktop-user" name="username" autocomplete="username" placeholder="Masukkan Username" value="'+esc(S.loginUser)+'"></div></label><label class="login-field" for="desktop-pass">Password<div class="login-input-wrap"><img src="'+IMG.padlock+'" alt=""><input id="desktop-pass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan Password"><button type="button" class="login-eye" data-act="eye" aria-label="Tampilkan password">'+ic('eye',21)+'</button></div></label>'+(S.loginErr?'<p class="login-error" role="alert">'+esc(S.loginErr)+'</p>':'')+'<button type="submit" class="btn solid login-submit">Masuk ke Dashboard</button></form></section></main>'+wavesFlow('login-footer-flow')+'</div>';
+  var desktop='<div class="login-desktop-view"><main class="login-desktop-main"><section class="login-welcome"><a class="login-brand" href="#beranda"><img src="'+IMG.logo+'" alt="Toko Merah Condong Catur"></a><span class="home-kicker">Panel Administrator</span><h2>Kelola toko dengan lebih mudah.</h2><p>Masuk untuk mengatur katalog, ketersediaan, dan data produk Toko Merah Condongcatur.</p><a class="login-back" href="#beranda">← Kembali ke toko</a></section><section class="login-card"><img class="login-shield" src="'+IMG.shield+'" alt=""><h1>Login Admin</h1><p>Silakan masuk untuk mengelola data produk.</p><form id="loginFormDesktop" class="login-form" novalidate><label class="login-field" for="desktop-user">Username<div class="login-input-wrap"><img src="'+IMG.user+'" alt=""><input id="desktop-user" name="username" autocomplete="username" placeholder="Masukkan Username" value="'+esc(S.loginUser)+'"></div></label><label class="login-field" for="desktop-pass">Password<div class="login-input-wrap"><img src="'+IMG.padlock+'" alt=""><input id="desktop-pass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan Password"><button type="button" class="login-eye" data-act="eye" aria-label="Tampilkan password">'+ic('eye',21)+'</button></div></label>'+(S.loginErr?'<p class="login-error" role="alert">'+esc(S.loginErr)+'</p>':'')+'<button type="submit" class="btn solid login-submit">Masuk ke Dashboard</button></form></section></main>'+wavesFlow('login-footer-flow')+'</div>';
   return '<section class="login-route"><div class="login-mobile-view">'+STAGE(907,e,'#f9f3f3')+'</div>'+desktop+'</section>';
 }
 function adminHeader(){
   var r=cur(),productActive=r==='tambah'||r==='edit';
   var mobileHeader=r==='impor'?'':'<div class="toplinks"><a href="#beranda">Lihat situs</a><button data-act="logout">Keluar</button></div>'+
-   STAGE(212,swooshA(0,29,492,246)+IM(IMG.bag,'left:79px;top:25px;width:244px;height:163px')+P('left:105px;top:154px;font-weight:700;font-size:32px;color:#c62828','Toko Merah','pop nw')+P('left:150px;top:192px;font-size:13px;color:#8b1e1e','Condong Catur','pop nw')+line1(0,202,141)+line1(262,202,141),'#f9f3f3');
+   STAGE(212,brandEls(),'#f9f3f3');
   return '<div class="admin-banner">'+mobileHeader+
-   '<aside class="desktop-admin-sidebar"><a class="admin-logo" href="#admin"><img src="'+IMG['admin-bag']+'" alt=""><span><b>Toko Merah</b><small>Condong Catur</small></span></a>'+
+   '<aside class="desktop-admin-sidebar"><a class="admin-logo" href="#admin"><img src="'+IMG.logo+'" alt="Toko Merah Condong Catur"></a>'+
    '<nav class="admin-nav"><a'+(r==='admin'?' class="active"':'')+' href="#admin"><img src="'+IMG['admin-home']+'" alt="">Dashboard</a><a'+(productActive?' class="active"':'')+' href="#admin"><img src="'+IMG['admin-box']+'" alt="">Kelola Produk</a><a'+(r==='impor'?' class="active"':'')+' href="#impor"><img src="'+IMG['admin-download']+'" alt="">Impor Data</a></nav>'+
    '<div class="admin-sidebar-foot"><a href="#beranda"><span aria-hidden="true">↗</span>Lihat situs</a><button data-act="logout"><img src="'+IMG['admin-logout']+'" alt="">Keluar</button></div></aside></div>';
 }
@@ -362,8 +349,7 @@ function pageForm(edit){
 function pageImpor(){
   var m=S.imp;var ok=m&&m.rows&&m.rows.length;
   var e='';
-  e+=wavesA(0,403,134)+swooshA(0,29,492,246)+IM(IMG.bag,'left:79px;top:25px;width:244px;height:163px')+
-   P('left:105px;top:154px;font-weight:700;font-size:32px;color:#c62828','Toko Merah','pop nw')+P('left:150px;top:192px;font-size:13px;color:#8b1e1e','Condong Catur','pop nw')+line1(0,202,141)+line1(262,202,141);
+  e+=wavesA(0,403,134)+brandEls();
   e+='<button class="abs sbtn" data-act="back" aria-label="Kembali" style="left:16px;top:242px;color:#8b1e1e">'+ic('left',32,1.8)+'</button>';
   e+=P('left:53px;top:242px;font-weight:700;font-size:20px;color:#8b1e1e','Impor Data Produk','pop nw');
   e+=P('left:54px;top:270px;font-size:13px;color:#000','Unggah file Excel untuk menambahkan<br>atau memperbarui data produk.','pop nw');
