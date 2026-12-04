@@ -42,6 +42,14 @@ if (!DATABASE_URL) {
 }
 const pool = new Pool({ connectionString: DATABASE_URL });
 
+const SEED_CATEGORIES = [
+  { name: 'Alat Tulis', icon: 'pen', sort_order: 1 },
+  { name: 'Buku', icon: 'book', sort_order: 2 },
+  { name: 'Perlengkapan Kantor', icon: 'briefcase', sort_order: 3 },
+  { name: 'Lainnya', icon: 'box', sort_order: 4 }
+];
+const CATEGORY_ICONS = new Set(['pen', 'book', 'briefcase', 'box', 'tag', 'ruler', 'scissors', 'file']);
+
 const SEED_PRODUCTS = [
   { kode: '018', nama: 'Pulpen Faster C6', satuan: 'PCS', merek: 'Faster', kategori: 'Alat Tulis', eceran: 3500, grosir: 3000, bonus: false, aktif: true, foto: '', ket: 'Pulpen writing smooth dengan tinta tahan lama.' },
   { kode: '019', nama: 'Pulpen Gel Joyko', satuan: 'PCS', merek: 'Joyko', kategori: 'Alat Tulis', eceran: 4500, grosir: 4000, bonus: false, aktif: true, foto: '', ket: 'Pulpen gel tinta halus, cocok untuk mencatat.' },
@@ -129,6 +137,13 @@ async function getProducts() {
   return result.rows;
 }
 
+async function getCategories() {
+  const result = await pool.query(
+    'SELECT name, icon FROM categories ORDER BY sort_order ASC, created_at ASC, name ASC'
+  );
+  return result.rows;
+}
+
 async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS products (
@@ -180,10 +195,31 @@ async function initializeDatabase() {
       value text NOT NULL
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS categories (
+      name text PRIMARY KEY,
+      icon text NOT NULL DEFAULT 'tag',
+      sort_order integer NOT NULL DEFAULT 100,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
   const result = await pool.query('SELECT COUNT(*)::integer AS count FROM products');
   if (result.rows[0].count === 0) {
     await replaceProducts(normalizeProducts(SEED_PRODUCTS));
   }
+  for (const cat of SEED_CATEGORIES) {
+    await pool.query(
+      'INSERT INTO categories (name, icon, sort_order) VALUES ($1, $2, $3) ON CONFLICT (name) DO NOTHING',
+      [cat.name, cat.icon, cat.sort_order]
+    );
+  }
+  await pool.query(`
+    INSERT INTO categories (name, icon, sort_order)
+    SELECT DISTINCT TRIM(kategori), 'tag', 50
+    FROM products
+    WHERE TRIM(kategori) <> ''
+    ON CONFLICT (name) DO NOTHING
+  `);
 }
 
 function ensureDatabase() {
@@ -327,6 +363,7 @@ function serveStatic(request, response, pathname) {
   let file;
   if (pathname === '/' || pathname === '/index.html') file = path.join(ROOT, 'index.html');
   else if (pathname === '/styles.css') file = path.join(ROOT, 'styles.css');
+  else if (pathname === '/app.js') file = path.join(ROOT, 'app.js');
   else if (pathname.startsWith('/img/')) {
     const relative = pathname.slice('/img/'.length);
     if (!relative || relative.includes('/') || relative.includes('\\')) {
@@ -350,6 +387,7 @@ function serveStatic(request, response, pathname) {
   const contentTypes = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
@@ -369,12 +407,117 @@ async function handleApi(request, response, pathname) {
     return;
   }
 
-  if (pathname === '/api/session' && request.method === 'GET') {
+  if (pathname === '/api/categories' && request.method === 'GET') {
+    sendJson(response, 200, { categories: await getCategories() });
+    return;
+  }
+
+  if (pathname === '/api/categories' && request.method === 'POST') {
+    checkOrigin(request);
     if (!await isAuthenticated(request)) {
       sendJson(response, 401, { error: 'Admin session required.' });
       return;
     }
-    sendJson(response, 200, { authenticated: true });
+    const body = await readJson(request);
+    const name = body && typeof body.name === 'string' ? body.name.trim() : '';
+    const icon = body && typeof body.icon === 'string' && CATEGORY_ICONS.has(body.icon) ? body.icon : 'tag';
+    if (!name || name.length > 60) {
+      sendJson(response, 400, { error: 'Nama kategori harus diisi (maksimal 60 karakter).' });
+      return;
+    }
+    const dup = await pool.query('SELECT 1 FROM categories WHERE LOWER(name) = LOWER($1)', [name]);
+    if (dup.rowCount > 0) {
+      sendJson(response, 400, { error: 'Kategori dengan nama tersebut sudah ada.' });
+      return;
+    }
+    await pool.query('INSERT INTO categories (name, icon, sort_order) VALUES ($1, $2, 50)', [name, icon]);
+    sendJson(response, 200, { categories: await getCategories() });
+    return;
+  }
+
+  if (pathname === '/api/categories' && request.method === 'PUT') {
+    checkOrigin(request);
+    if (!await isAuthenticated(request)) {
+      sendJson(response, 401, { error: 'Admin session required.' });
+      return;
+    }
+    const body = await readJson(request);
+    const oldName = body && typeof body.oldName === 'string' ? body.oldName.trim() : '';
+    const name = body && typeof body.name === 'string' ? body.name.trim() : '';
+    const icon = body && typeof body.icon === 'string' && CATEGORY_ICONS.has(body.icon) ? body.icon : 'tag';
+    if (!oldName || !name || name.length > 60) {
+      sendJson(response, 400, { error: 'Nama kategori tidak valid.' });
+      return;
+    }
+    if (oldName === 'Lainnya' && name !== 'Lainnya') {
+      sendJson(response, 400, { error: 'Kategori bawaan "Lainnya" tidak dapat diubah namanya.' });
+      return;
+    }
+    const existing = await pool.query('SELECT name FROM categories WHERE name = $1', [oldName]);
+    if (existing.rowCount === 0) {
+      sendJson(response, 404, { error: 'Kategori tidak ditemukan.' });
+      return;
+    }
+    if (oldName.toLowerCase() !== name.toLowerCase()) {
+      const dup = await pool.query('SELECT 1 FROM categories WHERE LOWER(name) = LOWER($1)', [name]);
+      if (dup.rowCount > 0) {
+        sendJson(response, 400, { error: 'Nama kategori tersebut sudah digunakan.' });
+        return;
+      }
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('UPDATE categories SET name = $1, icon = $2 WHERE name = $3', [name, icon, oldName]);
+      if (oldName !== name) {
+        await client.query('UPDATE products SET kategori = $1 WHERE kategori = $2', [name, oldName]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    sendJson(response, 200, { categories: await getCategories(), products: await getProducts() });
+    return;
+  }
+
+  if (pathname === '/api/categories' && request.method === 'DELETE') {
+    checkOrigin(request);
+    if (!await isAuthenticated(request)) {
+      sendJson(response, 401, { error: 'Admin session required.' });
+      return;
+    }
+    const body = await readJson(request);
+    const name = body && typeof body.name === 'string' ? body.name.trim() : '';
+    if (!name) {
+      sendJson(response, 400, { error: 'Nama kategori wajib diisi.' });
+      return;
+    }
+    if (name === 'Lainnya') {
+      sendJson(response, 400, { error: 'Kategori bawaan "Lainnya" tidak dapat dihapus.' });
+      return;
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("INSERT INTO categories (name, icon, sort_order) VALUES ('Lainnya', 'box', 4) ON CONFLICT (name) DO NOTHING");
+      await client.query("UPDATE products SET kategori = 'Lainnya' WHERE kategori = $1", [name]);
+      await client.query('DELETE FROM categories WHERE name = $1', [name]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    sendJson(response, 200, { categories: await getCategories(), products: await getProducts() });
+    return;
+  }
+
+  if (pathname === '/api/session' && request.method === 'GET') {
+    sendJson(response, 200, { authenticated: await isAuthenticated(request) });
     return;
   }
 
