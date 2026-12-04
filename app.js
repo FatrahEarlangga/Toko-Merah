@@ -2,6 +2,7 @@
   'use strict';
 
   var LEGACY_KEY = 'tokomerah-produk-v1';
+  var ENABLE_NOTEBOOK_BG = true; /* Ubah ke false jika ingin langsung kembali ke background sebelumnya */
   var DEFAULT_CATEGORIES = [
     { name: 'Alat Tulis', icon: 'pen' },
     { name: 'Buku', icon: 'book' },
@@ -378,7 +379,11 @@
       '<a class="btn line" href="#lokasi">Lihat Lokasi</a>' +
       '</div></div>' +
       '<div class="hero-showcase">' +
-      '<div class="hero-logo-box"><img src="' + IMG.logo + '" alt="Toko Merah Condong Catur"></div>' +
+      '<div class="hero-logo-box">' +
+      '<span class="float-chip float-a" aria-hidden="true">' + icon('pen', 17, 1.9) + '</span>' +
+      '<span class="float-chip float-b" aria-hidden="true">' + icon('book', 17, 1.9) + '</span>' +
+      '<img src="' + IMG.logo + '" alt="Toko Merah Condong Catur">' +
+      '</div>' +
       '<div class="hero-highlights">' +
       '<div class="highlight-pill">Ecer &amp; Grosir<small>Harga bersahabat</small></div>' +
       '<div class="highlight-pill">Lokasi Strategis<small>Area kos &amp; kampus</small></div>' +
@@ -396,13 +401,19 @@
       }).join('') +
       '</div></section>';
 
-    var featured = activeProducts.slice().sort(function (a, b) {
-      return (b.foto ? 1 : 0) - (a.foto ? 1 : 0) || ((Number(b.stok || 0) > 0 ? 1 : 0) - (Number(a.stok || 0) > 0 ? 1 : 0));
-    }).slice(0, 4);
+    var chosen = activeProducts.filter(function (p) { return !!p.pilihan; });
+    var featured = chosen.length
+      ? chosen
+      : activeProducts.slice().sort(function (a, b) {
+          return (b.foto ? 1 : 0) - (a.foto ? 1 : 0) || ((Number(b.stok || 0) > 0 ? 1 : 0) - (Number(a.stok || 0) > 0 ? 1 : 0));
+        }).slice(0, 8);
 
     var featuredSection = featured.length ? '<section class="stack" style="gap:14px">' +
-      '<div class="section-head"><h2>Produk Pilihan</h2><a class="section-link" href="#produk">Lihat semua produk →</a></div>' +
-      '<div class="product-grid">' + featured.map(productCardHtml).join('') + '</div>' +
+      '<div class="section-head"><div><h2>Produk Pilihan</h2>' + (chosen.length ? '<small style="color:var(--muted);font-size:12px">Rekomendasi pilihan Toko Merah (' + featured.length + ' produk) · Geser ke samping</small>' : '<small style="color:var(--muted);font-size:12px">Geser ke kanan/kiri untuk melihat produk lainnya</small>') + '</div>' +
+      '<div class="featured-head-actions">' +
+      '<div class="carousel-controls"><button type="button" class="carousel-btn" data-act="carousel-prev" aria-label="Geser ke kiri">‹</button><button type="button" class="carousel-btn" data-act="carousel-next" aria-label="Geser ke kanan">›</button></div>' +
+      '<a class="section-link" href="#produk">Lihat semua →</a></div></div>' +
+      '<div class="featured-row" id="featuredRow" tabindex="0" aria-label="Daftar produk pilihan">' + featured.map(productCardHtml).join('') + '</div>' +
       '</section>' : '';
 
     var todayOpen = HOURS[todayScheduleIndex()][1];
@@ -414,7 +425,7 @@
       '<div style="margin-top:18px"><a class="section-link" href="#info">Butuh informasi stok atau paket? Hubungi kami →</a></div>' +
       '</article>' +
       '<aside class="surface-card hours-card">' +
-      '<div class="hours-head"><div class="hours-title"><img src="' + IMG.alarm + '" alt=""><h2>Jam Operasional</h2></div><span class="today-badge">Buka ' + esc(todayOpen) + ' WIB</span></div>' +
+      '<div class="hours-head"><div class="hours-title"><img src="' + IMG.alarm + '" alt=""><h2>Jam Operasional</h2></div><span class="today-badge"><span class="live-dot" aria-hidden="true"></span>Buka ' + esc(todayOpen) + ' WIB</span></div>' +
       hoursMarkup() +
       '</aside></section>';
 
@@ -428,6 +439,7 @@
       '<div class="pcard-media">' +
       photoMarkup(p, true) +
       (p.bonus ? '<span class="pcard-bonus">Bonus / Paket</span>' : '') +
+      (p.pilihan ? '<span class="pcard-pin">★ Pilihan</span>' : '') +
       '</div>' +
       '<div class="pcard-body">' +
       '<div class="pcard-meta"><span class="tag">' + esc(p.kategori) + '</span>' + (p.merek ? '<span class="brand-tag">' + esc(p.merek) + '</span>' : '') + '</div>' +
@@ -584,7 +596,7 @@
       '<a class="btn wa" href="' + waUrl() + '" target="_blank" rel="noopener"><img src="' + IMG.wa + '" alt="" width="18" height="18"> Tanyakan lewat WhatsApp</a>' +
       '<a class="btn line" href="#kontak">Lihat Kontak Lengkap</a>' +
       '</div></div>' +
-      '<div class="info-art"><img src="' + IMG.box + '" alt="Perlengkapan Toko Merah"><div class="info-support-badge"><img src="' + IMG.headset + '" alt="">Kami siap membantu</div></div>' +
+      '<div class="info-art"><img src="' + IMG.box + '" alt="Perlengkapan Toko Merah"><div class="info-support-badge"><img src="' + IMG.headset + '" alt=""><span class="live-dot" aria-hidden="true"></span>Kami siap membantu</div></div>' +
       '</section>';
 
     return publicShell('info', html);
@@ -659,6 +671,7 @@
       if (state.acat !== 'Semua' && p.kategori !== state.acat) return false;
       if (state.ast === 'Aktif' && !p.aktif) return false;
       if (state.ast === 'Nonaktif' && p.aktif) return false;
+      if (state.ast === 'Pilihan' && !p.pilihan) return false;
       var stok = Number(p.stok || 0);
       if (state.astok === 'Tersedia' && stok <= 0) return false;
       if (state.astok === 'Habis' && stok > 0) return false;
@@ -704,6 +717,7 @@
           '<div class="arow-meta">Kode: ' + esc(p.kode) + (p.merek ? ' · ' + esc(p.merek) : '') + ' · Ecer: <b>' + formatRp(p.eceran) + '</b> · Grosir: ' + formatRp(p.grosir) + ' / ' + esc(p.satuan || 'PCS') + '</div>' +
           '<div class="arow-badges">' +
           '<button type="button" class="status-toggle' + (p.aktif ? '' : ' off') + '" data-act="toggleaktif" data-k="' + esc(p.kode) + '" title="Klik untuk ubah status aktif">' + (p.aktif ? 'Aktif' : 'Nonaktif') + '</button>' +
+          '<button type="button" class="pin-toggle' + (p.pilihan ? ' is-pinned' : '') + '" data-act="togglepilihan" data-k="' + esc(p.kode) + '" title="Tampilkan di Produk Pilihan Beranda">' + (p.pilihan ? '★ Produk Pilihan' : '☆ Jadikan Pilihan') + '</button>' +
           '<span class="stock-pill' + (stok <= 0 ? ' empty' : (stok <= 5 ? ' low' : '')) + '">Stok: ' + stok + '</span>' +
           '</div></div>' +
           '<div class="arow-acts">' +
@@ -736,7 +750,8 @@
       options: [
         { value: 'Semua', label: 'Semua Status', dot: '#8b1e1e' },
         { value: 'Aktif', label: 'Aktif', dot: '#1f8b4c' },
-        { value: 'Nonaktif', label: 'Nonaktif', dot: '#6b5656' }
+        { value: 'Nonaktif', label: 'Nonaktif', dot: '#6b5656' },
+        { value: 'Pilihan', label: 'Produk Pilihan ★', dot: '#b45309' }
       ]
     });
 
@@ -821,6 +836,7 @@
       '<div class="chk-row">' +
       '<label class="chk"><input type="checkbox" id="f_bonus"' + (f.bonus ? ' checked' : '') + '> Produk Bonus / Paket</label>' +
       '<label class="chk"><input type="checkbox" id="f_aktif"' + (f.aktif !== false ? ' checked' : '') + '> Tampilkan di Katalog (Aktif)</label>' +
+      '<label class="chk"><input type="checkbox" id="f_pilihan"' + (f.pilihan ? ' checked' : '') + '> Tampilkan di Produk Pilihan (Beranda)</label>' +
       '</div></div>';
 
     var content = '<div class="row"><button type="button" class="btn line sm" data-act="back">' + icon('arrow', 16) + ' Kembali</button>' +
@@ -1013,9 +1029,15 @@
       window.scrollTo(0, 0);
       lastRoute = route;
     }
-    app.innerHTML = ROUTES[route]() + (state.viewing ? productModalHtml() : '') + (state.deleting ? deleteDialogHtml() : '') + (state.deletingCat ? deleteCatDialogHtml() : '');
+    app.classList.toggle('theme-notebook', ENABLE_NOTEBOOK_BG);
+    var ambientBg = ENABLE_NOTEBOOK_BG ? '<div class="ambient-bg" aria-hidden="true"><span></span><span></span><span></span></div>' : '';
+    app.innerHTML = ambientBg + ROUTES[route]() + (state.viewing ? productModalHtml() : '') + (state.deleting ? deleteDialogHtml() : '') + (state.deletingCat ? deleteCatDialogHtml() : '');
     var cancelBtn = document.getElementById('dcancel');
     if (cancelBtn) cancelBtn.focus();
+    else if (state.viewing) {
+      var closeBtn = document.querySelector('.modal-close');
+      if (closeBtn) closeBtn.focus();
+    }
   }
 
   function go(route) {
@@ -1125,7 +1147,8 @@
       stok: fieldVal('f_stok').trim(),
       ket: fieldVal('f_ket').trim(),
       bonus: !!(document.getElementById('f_bonus') && document.getElementById('f_bonus').checked),
-      aktif: document.getElementById('f_aktif') ? document.getElementById('f_aktif').checked : true
+      aktif: document.getElementById('f_aktif') ? document.getElementById('f_aktif').checked : true,
+      pilihan: !!(document.getElementById('f_pilihan') && document.getElementById('f_pilihan').checked)
     };
   }
 
@@ -1213,6 +1236,8 @@
           var stokNum = hasStok ? Math.max(0, Math.floor(Number(String(stokRaw).replace(/[^\d-]/g, '')) || 0)) : 0;
           var ketRaw = o.keterangan !== undefined ? o.keterangan : (o.deskripsi !== undefined ? o.deskripsi : o.ket);
           var hasKet = ketRaw !== undefined && String(ketRaw).trim() !== '';
+          var hasPilihan = o.pilihan !== undefined && String(o.pilihan).trim() !== '';
+          var pilihanVal = hasPilihan && /^(ya|yes|1|true|aktif|pilihan)/i.test(String(o.pilihan).trim());
 
           imp.rows.push({
             kode: kode,
@@ -1225,6 +1250,8 @@
             stok: stokNum,
             hasStok: hasStok,
             bonus: false,
+            pilihan: pilihanVal,
+            hasPilihan: hasPilihan,
             aktif: !/^(nonaktif|tidak|0|false|no)/i.test(statusRaw),
             foto: '',
             ket: hasKet ? String(ketRaw).trim() : '',
@@ -1270,6 +1297,7 @@
         grosir: r.grosir,
         stok: r.stok,
         bonus: r.bonus,
+        pilihan: r.pilihan,
         aktif: r.aktif,
         foto: r.foto,
         ket: r.ket
@@ -1279,6 +1307,7 @@
         next[idx] = Object.assign({}, existing, cleanRow, {
           foto: existing.foto,
           bonus: existing.bonus,
+          pilihan: r.hasPilihan ? r.pilihan : !!existing.pilihan,
           stok: r.hasStok ? r.stok : Number(existing.stok || 0),
           ket: r.hasKet ? r.ket : (existing.ket || '')
         });
@@ -1312,6 +1341,7 @@
         'Harga Grosir': 4000,
         Stok: 25,
         Status: 'Aktif',
+        Pilihan: 'Tidak',
         Keterangan: 'Contoh keterangan produk'
       }]
       : products.map(function (p) {
@@ -1325,6 +1355,7 @@
           'Harga Grosir': Number(p.grosir || 0),
           Stok: Number(p.stok || 0),
           Status: p.aktif ? 'Aktif' : 'Nonaktif',
+          Pilihan: p.pilihan ? 'Ya' : 'Tidak',
           Keterangan: p.ket || ''
         };
       });
@@ -1443,6 +1474,12 @@
       } catch (error) {
         toast('Gagal menghapus kategori: ' + error.message);
       }
+    } else if (act === 'carousel-prev' || act === 'carousel-next') {
+      var rowEl = document.getElementById('featuredRow');
+      if (rowEl) {
+        var delta = Math.max(260, Math.round(rowEl.clientWidth * 0.72));
+        rowEl.scrollBy({ left: act === 'carousel-next' ? delta : -delta, behavior: 'smooth' });
+      }
     } else if (act === 'gosearch') {
       if (currentRoute() !== 'produk') {
         go('produk');
@@ -1535,6 +1572,18 @@
       } catch (error) {
         toast('Gagal mengubah status: ' + error.message);
       }
+    } else if (act === 'togglepilihan') {
+      var nextPin = products.map(function (p) {
+        return p.kode === kode ? Object.assign({}, p, { pilihan: !p.pilihan }) : p;
+      });
+      try {
+        await saveProducts(nextPin);
+        var updatedProd = findProduct(kode);
+        render();
+        toast(updatedProd && updatedProd.pilihan ? 'Ditambahkan ke Produk Pilihan' : 'Dihapus dari Produk Pilihan');
+      } catch (error) {
+        toast('Gagal memperbarui Produk Pilihan: ' + error.message);
+      }
     } else if (act === 'edit') {
       state.editing = kode;
       go('edit');
@@ -1576,6 +1625,22 @@
     }
   });
 
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && (state.deleting || state.deletingCat || state.viewing || state.openSelect)) {
+      var prevSelect = state.openSelect;
+      state.deleting = null;
+      state.deletingCat = null;
+      state.viewing = null;
+      state.openSelect = null;
+      if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
+      render();
+      if (prevSelect) {
+        var btn = document.getElementById('csbtn-' + prevSelect);
+        if (btn) btn.focus();
+      }
+    }
+  });
+
   app.addEventListener('keydown', function (ev) {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role="button"][data-act]')) {
       ev.preventDefault();
@@ -1590,19 +1655,6 @@
           ? (curIdx + 1) % opts.length
           : (curIdx - 1 + opts.length) % opts.length;
         opts[nextIdx].focus();
-      }
-    }
-    if (ev.key === 'Escape' && (state.deleting || state.deletingCat || state.viewing || state.openSelect)) {
-      var prevSelect = state.openSelect;
-      state.deleting = null;
-      state.deletingCat = null;
-      state.viewing = null;
-      state.openSelect = null;
-      if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
-      render();
-      if (prevSelect) {
-        var btn = document.getElementById('csbtn-' + prevSelect);
-        if (btn) btn.focus();
       }
     }
   });
@@ -1794,6 +1846,7 @@
         stok: Number(stokStr),
         bonus: !!f.bonus,
         aktif: !!f.aktif,
+        pilihan: !!f.pilihan,
         foto: state.photo || '',
         ket: f.ket || ''
       };

@@ -68,7 +68,8 @@ const SEED_PRODUCTS = [
 function normalizeProducts(products) {
   if (!Array.isArray(products)) return products;
   return products.map((product) => Object.assign({}, product, {
-    stok: product && product.stok !== undefined ? Number(product.stok) : 0
+    stok: product && product.stok !== undefined ? Number(product.stok) : 0,
+    pilihan: !!(product && product.pilihan)
   }));
 }
 
@@ -102,14 +103,14 @@ async function replaceProducts(products) {
   try {
     await client.query('BEGIN');
     if (products.length) {
-      const columns = ['kode', 'nama', 'satuan', 'merek', 'kategori', 'eceran', 'grosir', 'bonus', 'aktif', 'foto', 'ket', 'stok'];
+      const columns = ['kode', 'nama', 'satuan', 'merek', 'kategori', 'eceran', 'grosir', 'bonus', 'aktif', 'foto', 'ket', 'stok', 'pilihan'];
       const values = [];
       const rows = products.map((product, rowIndex) => {
         const offset = rowIndex * columns.length;
         values.push(
           product.kode, product.nama, product.satuan || 'PCS', product.merek || '',
           product.kategori || 'Lainnya', Number(product.eceran), Number(product.grosir),
-          !!product.bonus, !!product.aktif, product.foto || '', product.ket || '', product.stok
+          !!product.bonus, !!product.aktif, product.foto || '', product.ket || '', product.stok, !!product.pilihan
         );
         return '(' + columns.map((_, columnIndex) => '$' + (offset + columnIndex + 1)).join(', ') + ')';
       });
@@ -132,7 +133,7 @@ async function replaceProducts(products) {
 
 async function getProducts() {
   const result = await pool.query(
-    'SELECT kode, nama, satuan, merek, kategori, eceran, grosir, bonus, aktif, foto, ket, stok FROM products ORDER BY created_at, kode'
+    'SELECT kode, nama, satuan, merek, kategori, eceran, grosir, bonus, aktif, foto, ket, stok, pilihan FROM products ORDER BY created_at, kode'
   );
   return result.rows;
 }
@@ -159,10 +160,12 @@ async function initializeDatabase() {
       foto text NOT NULL DEFAULT '',
       ket text NOT NULL DEFAULT '',
       stok integer NOT NULL DEFAULT 0,
+      pilihan boolean NOT NULL DEFAULT false,
       created_at timestamptz NOT NULL DEFAULT now()
     )
   `);
   await pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS stok integer NOT NULL DEFAULT 0');
+  await pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS pilihan boolean NOT NULL DEFAULT false');
   await pool.query(`
     DO $$
     BEGIN
