@@ -452,7 +452,7 @@
       '</div></div>' +
       '<div class="hero-showcase">' +
       '<div class="hero-logo-box">' +
-      brandLogoHtml('hero-brand-logo') +
+      brandLogoImage('hero') +
       '</div>' +
       '<div class="hero-highlights">' +
       '<div class="highlight-pill">Ecer &amp; Grosir<small>Harga bersahabat</small></div>' +
@@ -1109,6 +1109,7 @@
       width: active.offsetWidth,
       height: active.offsetHeight
     };
+    if (target.width === 0) return;
     function setPosition(position) {
       indicator.style.width = position.width + 'px';
       indicator.style.height = position.height + 'px';
@@ -1139,6 +1140,7 @@
       if (!indicator || !active) return;
 
       var target = { left: active.offsetLeft, width: active.offsetWidth };
+      if (target.width === 0) return;
       var previous = previousPositions[className];
       if (!previous || !nav.getClientRects().length) {
         indicator.style.transition = 'none';
@@ -1325,9 +1327,11 @@
     if (routeChanged) {
       void app.offsetWidth;
       app.classList.add('page-enter');
-      moveNavIndicators(previousNavPositions);
-      moveAdminNavIndicator('.admin-mobile-links', '.admin-mobile-indicator', previousAdminPositions.mobile);
-      moveAdminNavIndicator('.admin-nav', '.admin-nav-indicator', previousAdminPositions.desktop);
+      requestAnimationFrame(function () {
+        moveNavIndicators(previousNavPositions);
+        moveAdminNavIndicator('.admin-mobile-links', '.admin-mobile-indicator', previousAdminPositions.mobile);
+        moveAdminNavIndicator('.admin-nav', '.admin-nav-indicator', previousAdminPositions.desktop);
+      });
     }
     var cancelBtn = document.getElementById('dcancel');
     if (cancelBtn) cancelBtn.focus();
@@ -1353,12 +1357,9 @@
     }
   }
 
-  function brandLogoHtml(modifier) {
-    return '<div class="brand-logo' + (modifier ? ' ' + modifier : '') + '" role="img" aria-label="Toko Merah Condong Catur">' +
-      '<span class="brand-logo-top">TOKO</span>' +
-      '<span class="brand-logo-main" aria-hidden="true"><span>M</span><span>E</span><span>R</span><span>A</span><span>H</span></span>' +
-      '<span class="brand-logo-bottom">CONDONG CATUR</span>' +
-      '</div>';
+  function brandLogoImage(mode) {
+    var modeClass = mode === 'hero' ? 'hero' : 'loading';
+    return '<img class="brand-logo-image brand-logo-image--' + modeClass + '" src="' + IMG.logo + '" alt="Toko Merah Condong Catur" draggable="false">';
   }
 
   function initialSkeletonHtml() {
@@ -1373,7 +1374,7 @@
     }
     return '<div class="initial-loading container" role="status" aria-label="Memuat data toko">' +
       '<div class="initial-loading-center"><div class="initial-loading-badge">' +
-      brandLogoHtml('loading-brand-logo') +
+      brandLogoImage('loading') +
       '<span class="initial-loading-caption">Memuat katalog...</span></div></div>' +
       '<div class="initial-skeleton-header" aria-hidden="true">' +
       '<div class="initial-skeleton-block initial-skeleton-nav"></div>' +

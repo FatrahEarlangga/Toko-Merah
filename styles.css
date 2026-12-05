@@ -254,17 +254,21 @@ p {
 
 .initial-loading-center {
   position: fixed;
-  z-index: 9000;
+  z-index: 50;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  box-sizing: border-box;
   background: rgba(235, 225, 222, 0.28);
   pointer-events: none;
 }
 
 .initial-loading-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: max-content;
   max-width: 100%;
   margin: 0;
@@ -276,126 +280,21 @@ p {
   text-align: center;
 }
 
-.brand-logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  color: var(--ink);
+.brand-logo-image {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  mix-blend-mode: multiply;
 }
 
-.brand-logo-top,
-.brand-logo-bottom {
-  font-family: var(--mont);
-  font-weight: 800;
-  line-height: 1;
+.brand-logo-image--loading {
+  width: min(190px, 100%);
 }
 
-.brand-logo-top {
-  font-size: 10px;
-  letter-spacing: 0.32em;
-  padding-left: 0.32em;
-}
-
-.brand-logo-main {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  margin: 3px 0 4px;
-  color: #d31919;
-  font-family: var(--mont);
-  font-size: clamp(36px, 7vw, 46px);
-  font-weight: 800;
-  line-height: 0.9;
-}
-
-.brand-logo-main span {
-  display: inline-block;
-  animation: loadingLogoWave 1.2s ease-in-out infinite;
-  transform-origin: center bottom;
-  will-change: transform, opacity;
-}
-
-.brand-logo-main span:nth-child(2) {
-  animation-delay: 0.1s;
-}
-
-.brand-logo-main span:nth-child(3) {
-  animation-delay: 0.2s;
-}
-
-.brand-logo-main span:nth-child(4) {
-  animation-delay: 0.3s;
-}
-
-.brand-logo-main span:nth-child(5) {
-  animation-delay: 0.4s;
-}
-
-.brand-logo-bottom {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  padding-left: 0.14em;
-}
-
-.hero-brand-logo {
+.brand-logo-image--hero {
   position: relative;
   z-index: 1;
-  width: 100%;
-  padding: 18px 8px;
-}
-
-.hero-brand-logo .brand-logo-top {
-  font-size: 14px;
-  letter-spacing: 0.38em;
-  padding-left: 0.38em;
-}
-
-.hero-brand-logo .brand-logo-main {
-  gap: 3px;
-  margin: 8px 0 10px;
-  font-size: clamp(56px, 6vw, 88px);
-}
-
-.hero-brand-logo .brand-logo-main span {
-  animation: heroLogoWave 6s ease-in-out infinite;
-}
-
-.hero-brand-logo .brand-logo-main span:nth-child(1) {
-  animation-delay: 0s;
-}
-
-.hero-brand-logo .brand-logo-main span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.hero-brand-logo .brand-logo-main span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.hero-brand-logo .brand-logo-main span:nth-child(4) {
-  animation-delay: 0.45s;
-}
-
-.hero-brand-logo .brand-logo-main span:nth-child(5) {
-  animation-delay: 0.6s;
-}
-
-.hero-brand-logo .brand-logo-bottom {
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  padding-left: 0.2em;
-}
-
-@media (max-width: 900px) {
-  .hero-brand-logo .brand-logo-main {
-    font-size: clamp(44px, 5.5vw, 58px);
-  }
-}
-
-@media (max-width: 767px) {
-  .hero-brand-logo .brand-logo-main {
-    font-size: clamp(44px, 13vw, 64px);
-  }
+  width: min(100%, 440px);
 }
 
 .initial-loading-caption {
@@ -418,6 +317,7 @@ p {
   position: relative;
   overflow: hidden;
   background: rgba(139, 30, 30, 0.08);
+  border-radius: 8px;
 }
 
 .initial-skeleton-block::after {
@@ -716,8 +616,8 @@ p {
 }
 
 .mobile-nav-bar a[aria-current="page"] {
-  background: transparent;
-  border-color: transparent;
+  background: var(--maroon);
+  border-color: var(--maroon);
   color: #fff;
 }
 
@@ -852,14 +752,14 @@ p {
   box-shadow: var(--shadow-sm);
 }
 
-.hero-logo-box::before {
+.hero-logo-box::after {
   content: "";
   position: absolute;
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(198, 40, 40, 0.11) 0%, rgba(243, 228, 227, 0) 70%);
-  animation: glowBreathe 6s ease-in-out infinite;
+  z-index: 2;
+  inset: 32px 24px;
+  background: linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, 0.72) 50%, transparent 58%);
+  background-size: 300% 100%;
+  animation: heroLogoShine 6s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -3177,8 +3077,8 @@ textarea.inp {
   }
 
   .admin-mobile-links a.active {
-    border-color: transparent;
-    background: transparent;
+    border-color: #fff;
+    background: #fff;
     color: var(--maroon);
   }
 
@@ -3244,17 +3144,6 @@ textarea.inp {
   }
 }
 
-@keyframes glowBreathe {
-  0%, 100% {
-    transform: scale(0.95);
-    opacity: 0.75;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 1;
-  }
-}
-
 @keyframes pulseDot {
   0% {
     box-shadow: 0 0 0 0 rgba(31, 139, 76, 0.5);
@@ -3313,28 +3202,20 @@ textarea.inp {
   }
 }
 
-@keyframes loadingLogoWave {
+@keyframes heroLogoShine {
   0%,
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 0.88;
+  5% {
+    opacity: 0;
+    background-position: 100% 0;
   }
-  50% {
-    transform: translateY(-6px) scale(1.05);
-    opacity: 1;
+  10%,
+  19% {
+    opacity: 0.7;
   }
-}
-
-@keyframes heroLogoWave {
-  0%,
   25%,
   100% {
-    transform: translateY(0) scale(1);
-    opacity: 0.92;
-  }
-  12.5% {
-    transform: translateY(-7px) scale(1.05);
-    opacity: 1;
+    opacity: 0;
+    background-position: 0 0;
   }
 }
 
