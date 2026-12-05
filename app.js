@@ -1365,8 +1365,13 @@
         '</div>';
     }
     return '<div class="initial-loading container" role="status" aria-label="Memuat data toko">' +
+      '<div class="initial-loading-badge">' +
+      '<div class="loading-brand-logo" role="img" aria-label="Toko Merah Condong Catur">' +
+      '<span class="loading-brand-top">TOKO</span>' +
+      '<span class="loading-brand-main" aria-hidden="true"><span>M</span><span>E</span><span>R</span><span>A</span><span>H</span></span>' +
+      '<span class="loading-brand-bottom">CONDONG CATUR</span>' +
+      '</div><span class="initial-loading-caption">Memuat katalog...</span></div>' +
       '<div class="initial-skeleton-header" aria-hidden="true">' +
-      '<div class="initial-skeleton-block initial-skeleton-logo"></div>' +
       '<div class="initial-skeleton-block initial-skeleton-nav"></div>' +
       '<div class="initial-skeleton-block initial-skeleton-avatar"></div></div>' +
       '<div class="initial-skeleton-block initial-skeleton-hero" aria-hidden="true"></div>' +
