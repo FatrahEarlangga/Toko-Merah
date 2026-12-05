@@ -98,6 +98,7 @@
 
   var app = document.getElementById('app');
   var featuredDrag = null;
+  var featuredCarousel = null;
   var suppressFeaturedClickUntil = 0;
   var toastEl = document.getElementById('toast');
   var toastTimer;
@@ -1092,6 +1093,134 @@
     });
   }
 
+  function normalizeFeaturedCarousel(loop) {
+    if (!loop || loop.isSmoothScrolling || !loop.row.isConnected) return;
+    var previousScroll = loop.row.scrollLeft;
+    var nextScroll = previousScroll;
+    while (nextScroll < loop.start) nextScroll += loop.stride;
+    while (nextScroll >= loop.end) nextScroll -= loop.stride;
+    if (nextScroll === previousScroll) return;
+    loop.row.scrollLeft = nextScroll;
+    if (featuredDrag && featuredDrag.row === loop.row) {
+      featuredDrag.startScroll += nextScroll - previousScroll;
+    }
+  }
+
+  function cancelFeaturedCarouselAnimation(loop) {
+    if (!loop || !loop.isSmoothScrolling) return;
+    cancelAnimationFrame(loop.animationFrame);
+    loop.animationFrame = 0;
+    loop.isSmoothScrolling = false;
+    normalizeFeaturedCarousel(loop);
+  }
+
+  function setupFeaturedCarousel() {
+    var row = document.getElementById('featuredRow');
+    featuredCarousel = null;
+    if (!row) return;
+
+    var cards = Array.prototype.slice.call(row.children);
+    if (cards.length <= 1) return;
+
+    var gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    var stride = cards.reduce(function (width, card) {
+      return width + card.getBoundingClientRect().width;
+    }, 0) + gap * cards.length;
+    if (!stride) return;
+
+    var copies = Math.max(1, Math.ceil(Math.max(row.clientWidth, window.innerWidth) / stride) + 1);
+    function cloneSet() {
+      var fragment = document.createDocumentFragment();
+      cards.forEach(function (card) {
+        var clone = card.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        clone.setAttribute('tabindex', '-1');
+        fragment.appendChild(clone);
+      });
+      return fragment;
+    }
+
+    var leftClones = document.createDocumentFragment();
+    for (var leftIndex = 0; leftIndex < copies; leftIndex++) {
+      leftClones.appendChild(cloneSet());
+    }
+    row.insertBefore(leftClones, row.firstChild);
+    for (var rightIndex = 0; rightIndex < copies; rightIndex++) {
+      row.appendChild(cloneSet());
+    }
+
+    var loop = {
+      row: row,
+      stride: stride,
+      start: copies * stride,
+      end: (copies + 1) * stride,
+      scheduled: false,
+      isSmoothScrolling: false,
+      animationFrame: 0
+    };
+    featuredCarousel = loop;
+    row.scrollLeft = loop.start;
+    row.addEventListener('scroll', function () {
+      if (loop.isSmoothScrolling) return;
+      if (loop.scheduled) return;
+      loop.scheduled = true;
+      requestAnimationFrame(function () {
+        loop.scheduled = false;
+        normalizeFeaturedCarousel(loop);
+      });
+    });
+    row.addEventListener('wheel', function () {
+      cancelFeaturedCarouselAnimation(loop);
+    }, { passive: true });
+    row.addEventListener('touchstart', function () {
+      cancelFeaturedCarouselAnimation(loop);
+    }, { passive: true });
+    row.addEventListener('pointerdown', function () {
+      cancelFeaturedCarouselAnimation(loop);
+    });
+  }
+
+  function scrollFeaturedCarousel(row, delta) {
+    var loop = featuredCarousel;
+    if (!loop || loop.row !== row) {
+      row.scrollBy({ left: delta, behavior: 'smooth' });
+      return;
+    }
+
+    cancelFeaturedCarouselAnimation(loop);
+    loop.isSmoothScrolling = true;
+    var startScroll = row.scrollLeft;
+    var startTime = 0;
+    var duration = Math.min(600, Math.max(260, Math.abs(delta) * 0.45));
+
+    function animate(timestamp) {
+      if (!row.isConnected) {
+        loop.isSmoothScrolling = false;
+        loop.animationFrame = 0;
+        return;
+      }
+      if (!startTime) startTime = timestamp;
+      var progress = Math.min(1, (timestamp - startTime) / duration);
+      var eased = progress < 0.5
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+      var nextScroll = startScroll + delta * eased;
+      while (nextScroll < loop.start) nextScroll += loop.stride;
+      while (nextScroll >= loop.end) nextScroll -= loop.stride;
+      row.scrollLeft = nextScroll;
+
+      if (progress < 1) {
+        loop.animationFrame = requestAnimationFrame(animate);
+      } else {
+        loop.animationFrame = 0;
+        loop.isSmoothScrolling = false;
+        normalizeFeaturedCarousel(loop);
+      }
+    }
+
+    loop.animationFrame = requestAnimationFrame(animate);
+  }
+
   function render() {
     var route = currentRoute();
     if (ADMIN_ROUTES[route] && !state.admin) {
@@ -1124,6 +1253,7 @@
     app.classList.toggle('theme-notebook', ENABLE_NOTEBOOK_BG);
     var ambientBg = ENABLE_NOTEBOOK_BG ? '<div class="ambient-bg" aria-hidden="true"><span></span><span></span><span></span></div>' : '';
     app.innerHTML = ambientBg + ROUTES[route]() + (state.viewing ? productModalHtml() : '') + (state.deleting ? deleteDialogHtml() : '') + (state.deletingCat ? deleteCatDialogHtml() : '');
+    setupFeaturedCarousel();
     if (routeChanged) {
       void app.offsetWidth;
       app.classList.add('page-enter');
@@ -1628,7 +1758,7 @@
         var delta = cardStep
           ? cardStep * Math.max(1, visibleCards - 1)
           : Math.max(260, Math.round(rowEl.clientWidth * 0.72));
-        rowEl.scrollBy({ left: act === 'carousel-next' ? delta : -delta, behavior: 'smooth' });
+        scrollFeaturedCarousel(rowEl, act === 'carousel-next' ? delta : -delta);
       }
     } else if (act === 'gosearch') {
       if (currentRoute() !== 'produk') {
