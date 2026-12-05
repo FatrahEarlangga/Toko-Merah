@@ -2025,24 +2025,32 @@
       var next = products.map(function (p) {
         return p.kode === kode ? Object.assign({}, p, { aktif: !p.aktif }) : p;
       });
+      var restoreActiveButton = setButtonLoading(target, 'Menyimpan...');
+      if (!restoreActiveButton) return;
       try {
         await saveProducts(next);
-        render();
         toast('Status produk diperbarui');
       } catch (error) {
         toast('Gagal mengubah status: ' + error.message);
+      } finally {
+        restoreActiveButton();
+        refreshAdmin();
       }
     } else if (act === 'togglepilihan') {
       var nextPin = products.map(function (p) {
         return p.kode === kode ? Object.assign({}, p, { pilihan: !p.pilihan }) : p;
       });
+      var restorePinButton = setButtonLoading(target, 'Menyimpan...');
+      if (!restorePinButton) return;
       try {
         await saveProducts(nextPin);
         var updatedProd = findProduct(kode);
-        render();
         toast(updatedProd && updatedProd.pilihan ? 'Ditambahkan ke Produk Pilihan' : 'Dihapus dari Produk Pilihan');
       } catch (error) {
         toast('Gagal memperbarui Produk Pilihan: ' + error.message);
+      } finally {
+        restorePinButton();
+        refreshAdmin();
       }
     } else if (act === 'edit') {
       state.editing = kode;
