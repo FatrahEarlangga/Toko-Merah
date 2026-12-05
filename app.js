@@ -315,18 +315,18 @@
     var displayIcon = selected && selected.icon ? selected.icon : (cfg.icon || '');
     var cls = 'cselect' + (cfg.form ? ' cselect-form' : '') + (cfg.alignRight ? ' align-right' : '') + (isOpen ? ' is-open' : '');
 
-    var menuHtml = isOpen ? '<div class="cselect-menu" role="listbox" aria-labelledby="csbtn-' + esc(cfg.id) + '">' +
+    var menuHtml = '<div class="cselect-menu" role="listbox" aria-labelledby="csbtn-' + esc(cfg.id) + '"' + (isOpen ? '' : ' hidden') + '>' +
       cfg.options.map(function (opt) {
         var active = opt.value === cfg.value;
         var optLead = opt.icon
           ? '<span class="cselect-icon">' + icon(opt.icon, 13, 2) + '</span>'
           : (opt.dot ? '<span class="cselect-opt-dot" style="background:' + esc(opt.dot) + '"></span>' : '');
-        return '<button type="button" class="cselect-opt" role="option" aria-selected="' + active + '" data-act="cselect-pick" data-cs-id="' + esc(cfg.id) + '" data-cs-val="' + esc(opt.value) + '">' +
+        return '<button type="button" class="cselect-opt" role="option" aria-selected="' + active + '" data-act="cselect-pick" data-cs-id="' + esc(cfg.id) + '" data-cs-val="' + esc(opt.value) + '" data-cs-label="' + esc(opt.label) + '" data-cs-display-icon="' + esc(opt.icon || cfg.icon || '') + '">' +
           '<span class="cselect-opt-main">' + optLead + '<span>' + esc(opt.label) + '</span></span>' +
           (active ? '<span class="cselect-check" aria-hidden="true">✓</span>' : '') +
           '</button>';
       }).join('') +
-      '</div>' : '';
+      '</div>';
 
     return '<div class="' + cls + '" data-cselect="' + esc(cfg.id) + '">' +
       '<input type="hidden" id="' + esc(cfg.id) + '" value="' + esc(cfg.value == null ? '' : cfg.value) + '">' +
@@ -452,9 +452,7 @@
       '</div></div>' +
       '<div class="hero-showcase">' +
       '<div class="hero-logo-box">' +
-      '<span class="float-chip float-a" aria-hidden="true">' + icon('pen', 17, 1.9) + '</span>' +
-      '<span class="float-chip float-b" aria-hidden="true">' + icon('book', 17, 1.9) + '</span>' +
-      '<img src="' + IMG.logo + '" alt="Toko Merah Condong Catur">' +
+      brandLogoHtml('hero-brand-logo') +
       '</div>' +
       '<div class="hero-highlights">' +
       '<div class="highlight-pill">Ecer &amp; Grosir<small>Harga bersahabat</small></div>' +
@@ -1320,6 +1318,7 @@
       app.classList.remove('page-enter');
     }
     app.classList.toggle('theme-notebook', ENABLE_NOTEBOOK_BG);
+    if (!routeChanged) app.classList.remove('page-enter');
     var ambientBg = ENABLE_NOTEBOOK_BG ? '<div class="ambient-bg" aria-hidden="true"><span></span><span></span><span></span></div>' : '';
     app.innerHTML = ambientBg + ROUTES[route]() + (state.viewing ? productModalHtml() : '') + (state.deleting ? deleteDialogHtml() : '') + (state.deletingCat ? deleteCatDialogHtml() : '');
     setupFeaturedCarousel();
@@ -1354,6 +1353,14 @@
     }
   }
 
+  function brandLogoHtml(modifier) {
+    return '<div class="brand-logo' + (modifier ? ' ' + modifier : '') + '" role="img" aria-label="Toko Merah Condong Catur">' +
+      '<span class="brand-logo-top">TOKO</span>' +
+      '<span class="brand-logo-main" aria-hidden="true"><span>M</span><span>E</span><span>R</span><span>A</span><span>H</span></span>' +
+      '<span class="brand-logo-bottom">CONDONG CATUR</span>' +
+      '</div>';
+  }
+
   function initialSkeletonHtml() {
     var cards = '';
     for (var index = 0; index < 4; index++) {
@@ -1365,12 +1372,9 @@
         '</div>';
     }
     return '<div class="initial-loading container" role="status" aria-label="Memuat data toko">' +
-      '<div class="initial-loading-badge">' +
-      '<div class="loading-brand-logo" role="img" aria-label="Toko Merah Condong Catur">' +
-      '<span class="loading-brand-top">TOKO</span>' +
-      '<span class="loading-brand-main" aria-hidden="true"><span>M</span><span>E</span><span>R</span><span>A</span><span>H</span></span>' +
-      '<span class="loading-brand-bottom">CONDONG CATUR</span>' +
-      '</div><span class="initial-loading-caption">Memuat katalog...</span></div>' +
+      '<div class="initial-loading-center"><div class="initial-loading-badge">' +
+      brandLogoHtml('loading-brand-logo') +
+      '<span class="initial-loading-caption">Memuat katalog...</span></div></div>' +
       '<div class="initial-skeleton-header" aria-hidden="true">' +
       '<div class="initial-skeleton-block initial-skeleton-nav"></div>' +
       '<div class="initial-skeleton-block initial-skeleton-avatar"></div></div>' +
@@ -1437,6 +1441,68 @@
   function refreshPub() {
     var res = document.getElementById('results');
     if (res) res.innerHTML = resultsHtml();
+  }
+
+  function updatePublicFilterButtons() {
+    Array.prototype.forEach.call(app.querySelectorAll('.cat-chip'), function (button) {
+      button.setAttribute('aria-pressed', String(button.getAttribute('data-cat') === state.cat));
+    });
+    var stockButton = app.querySelector('.toggle-chip[data-act="togglestock"]');
+    if (stockButton) stockButton.setAttribute('aria-pressed', String(state.inStockOnly));
+  }
+
+  function syncCustomSelectOpen(selectId) {
+    Array.prototype.forEach.call(app.querySelectorAll('.cselect'), function (select) {
+      var isOpen = select.getAttribute('data-cselect') === selectId;
+      select.classList.toggle('is-open', isOpen);
+      var button = select.querySelector('.cselect-btn');
+      var menu = select.querySelector('.cselect-menu');
+      if (button) button.setAttribute('aria-expanded', String(isOpen));
+      if (menu) menu.hidden = !isOpen;
+    });
+  }
+
+  function updateCustomSelectValue(selectId, value) {
+    var button = document.getElementById('csbtn-' + selectId);
+    var select = button && button.closest('.cselect');
+    if (!select) return;
+
+    var hiddenInput = select.querySelector('input[type="hidden"]');
+    if (hiddenInput) hiddenInput.value = value;
+
+    var selectedOption = null;
+    Array.prototype.forEach.call(select.querySelectorAll('.cselect-opt'), function (option) {
+      var isSelected = option.getAttribute('data-cs-val') === value;
+      option.setAttribute('aria-selected', String(isSelected));
+      if (isSelected) selectedOption = option;
+      var check = option.querySelector('.cselect-check');
+      if (isSelected && !check) {
+        check = document.createElement('span');
+        check.className = 'cselect-check';
+        check.setAttribute('aria-hidden', 'true');
+        check.textContent = '✓';
+        option.appendChild(check);
+      } else if (!isSelected && check) {
+        check.remove();
+      }
+    });
+    if (!selectedOption) return;
+
+    var valueContainer = button.querySelector('.cselect-val');
+    if (!valueContainer) return;
+    while (valueContainer.firstChild) valueContainer.removeChild(valueContainer.firstChild);
+    valueContainer.classList.remove('is-placeholder');
+
+    var displayIcon = selectedOption.getAttribute('data-cs-display-icon');
+    if (displayIcon) {
+      var iconContainer = document.createElement('span');
+      iconContainer.className = 'cselect-icon';
+      iconContainer.innerHTML = icon(displayIcon, 13, 2);
+      valueContainer.appendChild(iconContainer);
+    }
+    var label = document.createElement('span');
+    label.textContent = selectedOption.getAttribute('data-cs-label') || '';
+    valueContainer.appendChild(label);
   }
 
   function refreshAdmin() {
@@ -1740,12 +1806,9 @@
   app.addEventListener('click', async function (ev) {
     var target = ev.target.closest('[data-act]');
     if (!ev.target.closest('.cselect') && state.openSelect) {
+      if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
       state.openSelect = null;
-      if (!target) {
-        if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
-        render();
-        return;
-      }
+      syncCustomSelectOpen(null);
     }
     if (!target) {
       var pmenu = document.getElementById('pmenu');
@@ -1763,36 +1826,43 @@
       var csId = target.getAttribute('data-cs-id');
       if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
       state.openSelect = state.openSelect === csId ? null : csId;
-      render();
+      syncCustomSelectOpen(state.openSelect);
       if (state.openSelect) {
-        var activeOpt = document.querySelector('.cselect-opt[aria-selected="true"]') || document.querySelector('.cselect-opt');
+        var activeSelect = document.getElementById('csbtn-' + state.openSelect);
+        var activeRoot = activeSelect && activeSelect.closest('.cselect');
+        var activeOpt = activeRoot && (activeRoot.querySelector('.cselect-opt[aria-selected="true"]') || activeRoot.querySelector('.cselect-opt'));
         if (activeOpt) activeOpt.focus();
       }
     } else if (act === 'cselect-pick') {
       var pickId = target.getAttribute('data-cs-id');
       var pickVal = target.getAttribute('data-cs-val');
+      if ((pickId === 'f_satuan' || pickId === 'f_kat') && (currentRoute() === 'tambah' || currentRoute() === 'edit')) {
+        captureForm();
+      }
       state.openSelect = null;
+      syncCustomSelectOpen(null);
+      updateCustomSelectValue(pickId, pickVal);
       if (pickId === 'psort') {
         state.sort = pickVal;
-        render();
+        refreshPub();
       } else if (pickId === 'acat') {
         state.acat = pickVal;
         state.adminPage = 1;
-        render();
+        refreshAdmin();
       } else if (pickId === 'ast') {
         state.ast = pickVal;
         state.adminPage = 1;
-        render();
+        refreshAdmin();
       } else if (pickId === 'astok') {
         state.astok = pickVal;
         state.adminPage = 1;
-        render();
+        refreshAdmin();
       } else if (pickId === 'f_satuan' || pickId === 'f_kat') {
-        captureForm();
         if (pickId === 'f_satuan') state.form.satuan = pickVal;
         else state.form.kategori = pickVal;
-        render();
       }
+      var pickedSelectButton = document.getElementById('csbtn-' + pickId);
+      if (pickedSelectButton) pickedSelectButton.focus();
     } else if (act === 'pickcaticon') {
       var nameInput = document.getElementById('c_name');
       if (nameInput) state.catFormName = nameInput.value;
@@ -1879,11 +1949,13 @@
     } else if (act === 'setcat') {
       state.cat = target.getAttribute('data-cat') || 'Semua';
       state.pubLimit = 24;
-      render();
+      updatePublicFilterButtons();
+      refreshPub();
     } else if (act === 'togglestock') {
       state.inStockOnly = !state.inStockOnly;
       state.pubLimit = 24;
-      render();
+      updatePublicFilterButtons();
+      refreshPub();
     } else if (act === 'morepub') {
       state.pubLimit += 24;
       refreshPub();
@@ -1907,7 +1979,13 @@
       state.inStockOnly = false;
       state.sort = 'default';
       state.pubLimit = 24;
-      render();
+      var resetQuery = document.getElementById('q');
+      if (resetQuery) resetQuery.value = '';
+      var resetQueryButton = document.getElementById('qclr');
+      if (resetQueryButton) resetQueryButton.hidden = true;
+      updatePublicFilterButtons();
+      updateCustomSelectValue('psort', state.sort);
+      refreshPub();
     } else if (act === 'viewprod') {
       state.viewing = kode;
       render();
@@ -2017,18 +2095,25 @@
   });
 
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && (state.deleting || state.deletingCat || state.viewing || state.openSelect)) {
-      var prevSelect = state.openSelect;
+    if (ev.key !== 'Escape') return;
+    var hasDialog = state.deleting || state.deletingCat || state.viewing;
+    if (state.openSelect) {
+      var previousSelect = state.openSelect;
+      if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
+      state.openSelect = null;
+      syncCustomSelectOpen(null);
+      if (!hasDialog) {
+        var selectButton = document.getElementById('csbtn-' + previousSelect);
+        if (selectButton) selectButton.focus();
+        ev.preventDefault();
+        return;
+      }
+    }
+    if (hasDialog) {
       state.deleting = null;
       state.deletingCat = null;
       state.viewing = null;
-      state.openSelect = null;
-      if (currentRoute() === 'tambah' || currentRoute() === 'edit') captureForm();
       render();
-      if (prevSelect) {
-        var btn = document.getElementById('csbtn-' + prevSelect);
-        if (btn) btn.focus();
-      }
     }
   });
 

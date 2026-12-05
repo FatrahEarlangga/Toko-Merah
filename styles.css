@@ -245,15 +245,29 @@ p {
 }
 
 .initial-loading {
+  position: relative;
   min-height: 100vh;
   padding-top: 20px;
   padding-bottom: 48px;
+  overflow: hidden;
+}
+
+.initial-loading-center {
+  position: fixed;
+  z-index: 9000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(235, 225, 222, 0.28);
+  pointer-events: none;
 }
 
 .initial-loading-badge {
   width: max-content;
   max-width: 100%;
-  margin: 0 auto 24px;
+  margin: 0;
   padding: 14px 28px 12px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -262,27 +276,27 @@ p {
   text-align: center;
 }
 
-.loading-brand-logo {
+.brand-logo {
   display: flex;
   flex-direction: column;
   align-items: center;
   color: var(--ink);
 }
 
-.loading-brand-top,
-.loading-brand-bottom {
+.brand-logo-top,
+.brand-logo-bottom {
   font-family: var(--mont);
   font-weight: 800;
   line-height: 1;
 }
 
-.loading-brand-top {
+.brand-logo-top {
   font-size: 10px;
   letter-spacing: 0.32em;
   padding-left: 0.32em;
 }
 
-.loading-brand-main {
+.brand-logo-main {
   display: flex;
   align-items: center;
   gap: 1px;
@@ -294,33 +308,94 @@ p {
   line-height: 0.9;
 }
 
-.loading-brand-main span {
+.brand-logo-main span {
   display: inline-block;
   animation: loadingLogoWave 1.2s ease-in-out infinite;
   transform-origin: center bottom;
   will-change: transform, opacity;
 }
 
-.loading-brand-main span:nth-child(2) {
+.brand-logo-main span:nth-child(2) {
   animation-delay: 0.1s;
 }
 
-.loading-brand-main span:nth-child(3) {
+.brand-logo-main span:nth-child(3) {
   animation-delay: 0.2s;
 }
 
-.loading-brand-main span:nth-child(4) {
+.brand-logo-main span:nth-child(4) {
   animation-delay: 0.3s;
 }
 
-.loading-brand-main span:nth-child(5) {
+.brand-logo-main span:nth-child(5) {
   animation-delay: 0.4s;
 }
 
-.loading-brand-bottom {
+.brand-logo-bottom {
   font-size: 9px;
   letter-spacing: 0.14em;
   padding-left: 0.14em;
+}
+
+.hero-brand-logo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 18px 8px;
+}
+
+.hero-brand-logo .brand-logo-top {
+  font-size: 14px;
+  letter-spacing: 0.38em;
+  padding-left: 0.38em;
+}
+
+.hero-brand-logo .brand-logo-main {
+  gap: 3px;
+  margin: 8px 0 10px;
+  font-size: clamp(56px, 6vw, 88px);
+}
+
+.hero-brand-logo .brand-logo-main span {
+  animation: heroLogoWave 6s ease-in-out infinite;
+}
+
+.hero-brand-logo .brand-logo-main span:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.hero-brand-logo .brand-logo-main span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.hero-brand-logo .brand-logo-main span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.hero-brand-logo .brand-logo-main span:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+.hero-brand-logo .brand-logo-main span:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+.hero-brand-logo .brand-logo-bottom {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+}
+
+@media (max-width: 900px) {
+  .hero-brand-logo .brand-logo-main {
+    font-size: clamp(44px, 5.5vw, 58px);
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-brand-logo .brand-logo-main {
+    font-size: clamp(44px, 13vw, 64px);
+  }
 }
 
 .initial-loading-caption {
@@ -786,42 +861,6 @@ p {
   background: radial-gradient(circle, rgba(198, 40, 40, 0.11) 0%, rgba(243, 228, 227, 0) 70%);
   animation: glowBreathe 6s ease-in-out infinite;
   pointer-events: none;
-}
-
-.hero-logo-box img {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 320px);
-  height: auto;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
-
-.float-chip {
-  position: absolute;
-  z-index: 2;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: #fff;
-  border: 1px solid rgba(139, 30, 30, 0.14);
-  color: var(--maroon);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 6px 16px rgba(80, 20, 20, 0.1);
-  pointer-events: none;
-}
-
-.float-chip.float-a {
-  top: 14px;
-  right: 16px;
-  animation: floatGentleA 5.4s ease-in-out infinite;
-}
-
-.float-chip.float-b {
-  bottom: 14px;
-  left: 16px;
-  animation: floatGentleB 6.6s ease-in-out infinite;
 }
 
 .hero-highlights {
@@ -2794,6 +2833,10 @@ textarea.inp {
   animation: cselectDrop 0.14s ease-out;
 }
 
+.cselect-menu[hidden] {
+  display: none;
+}
+
 .cselect.cselect-form .cselect-menu {
   width: 100%;
   max-width: none;
@@ -3201,15 +3244,6 @@ textarea.inp {
   }
 }
 
-@keyframes floatGentleB {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(6px) rotate(-5deg);
-  }
-}
-
 @keyframes glowBreathe {
   0%, 100% {
     transform: scale(0.95);
@@ -3287,6 +3321,19 @@ textarea.inp {
   }
   50% {
     transform: translateY(-6px) scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes heroLogoWave {
+  0%,
+  25%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+  12.5% {
+    transform: translateY(-7px) scale(1.05);
     opacity: 1;
   }
 }
