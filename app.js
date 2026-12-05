@@ -99,6 +99,9 @@
   var app = document.getElementById('app');
   var featuredDrag = null;
   var featuredCarousel = null;
+  var activeApiRequests = 0;
+  var apiProgressTimer = 0;
+  var apiProgressElement = null;
   var suppressFeaturedClickUntil = 0;
   var toastEl = document.getElementById('toast');
   var toastTimer;
@@ -111,6 +114,67 @@
     toastTimer = setTimeout(function () {
       toastEl.hidden = true;
     }, 2800);
+  }
+
+  function showApiProgress() {
+    if (!apiProgressElement || !apiProgressElement.isConnected) {
+      apiProgressElement = document.createElement('div');
+      apiProgressElement.className = 'api-progress';
+      apiProgressElement.setAttribute('role', 'progressbar');
+      apiProgressElement.setAttribute('aria-label', 'Memuat data');
+      apiProgressElement.setAttribute('aria-valuemin', '0');
+      apiProgressElement.setAttribute('aria-valuemax', '100');
+      apiProgressElement.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(apiProgressElement);
+    }
+    apiProgressElement.setAttribute('aria-hidden', 'false');
+    apiProgressElement.classList.add('is-visible');
+  }
+
+  function beginApiRequest() {
+    activeApiRequests += 1;
+    if (activeApiRequests === 1) {
+      apiProgressTimer = setTimeout(function () {
+        if (activeApiRequests > 0) showApiProgress();
+      }, 250);
+    }
+  }
+
+  function endApiRequest() {
+    activeApiRequests = Math.max(0, activeApiRequests - 1);
+    if (activeApiRequests !== 0) return;
+    clearTimeout(apiProgressTimer);
+    apiProgressTimer = 0;
+    if (apiProgressElement) {
+      apiProgressElement.classList.remove('is-visible');
+      apiProgressElement.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function setButtonLoading(button, label, form) {
+    if (form && form.getAttribute('data-loading') === 'true') return null;
+    if (form) form.setAttribute('data-loading', 'true');
+
+    var originalHtml = button ? button.innerHTML : '';
+    var wasDisabled = button ? button.disabled : false;
+    if (button) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span><span>' + label + '</span>';
+    }
+    if (form) form.setAttribute('aria-busy', 'true');
+
+    return function () {
+      if (button) {
+        button.innerHTML = originalHtml;
+        button.disabled = wasDisabled;
+        button.removeAttribute('aria-busy');
+      }
+      if (form) {
+        form.removeAttribute('data-loading');
+        form.removeAttribute('aria-busy');
+      }
+    };
   }
 
   function esc(value) {
@@ -153,17 +217,22 @@
     options = options || {};
     var headers = Object.assign({}, options.headers || {});
     if (options.body) headers['Content-Type'] = 'application/json';
-    var response = await fetch(path, Object.assign({}, options, {
-      headers: headers,
-      credentials: 'same-origin'
-    }));
-    var body = await response.json();
-    if (!response.ok) {
-      var error = new Error(body.error || 'Permintaan gagal.');
-      error.status = response.status;
-      throw error;
+    beginApiRequest();
+    try {
+      var response = await fetch(path, Object.assign({}, options, {
+        headers: headers,
+        credentials: 'same-origin'
+      }));
+      var body = await response.json();
+      if (!response.ok) {
+        var error = new Error(body.error || 'Permintaan gagal.');
+        error.status = response.status;
+        throw error;
+      }
+      return body;
+    } finally {
+      endApiRequest();
     }
-    return body;
   }
 
   function saveProducts(next) {
@@ -1285,7 +1354,30 @@
     }
   }
 
+  function initialSkeletonHtml() {
+    var cards = '';
+    for (var index = 0; index < 4; index++) {
+      cards += '<div class="initial-skeleton-card">' +
+        '<div class="initial-skeleton-block initial-skeleton-media"></div>' +
+        '<div class="initial-skeleton-block initial-skeleton-tag"></div>' +
+        '<div class="initial-skeleton-block initial-skeleton-title"></div>' +
+        '<div class="initial-skeleton-block initial-skeleton-price"></div>' +
+        '</div>';
+    }
+    return '<div class="initial-loading container" role="status" aria-label="Memuat data toko">' +
+      '<div class="initial-skeleton-header" aria-hidden="true">' +
+      '<div class="initial-skeleton-block initial-skeleton-logo"></div>' +
+      '<div class="initial-skeleton-block initial-skeleton-nav"></div>' +
+      '<div class="initial-skeleton-block initial-skeleton-avatar"></div></div>' +
+      '<div class="initial-skeleton-block initial-skeleton-hero" aria-hidden="true"></div>' +
+      '<div class="initial-skeleton-section" aria-hidden="true">' +
+      '<div class="initial-skeleton-block initial-skeleton-heading"></div>' +
+      '<div class="initial-skeleton-grid">' + cards + '</div></div></div>';
+  }
+
   async function initialize() {
+    app.classList.toggle('theme-notebook', ENABLE_NOTEBOOK_BG);
+    app.innerHTML = initialSkeletonHtml();
     try {
       var results = await Promise.all([api('/api/products'), api('/api/categories')]);
       products = results[0].products;
@@ -1727,6 +1819,8 @@
       render();
     } else if (act === 'confirmdelcat') {
       var delName = state.deletingCat;
+      var restoreCategoryDeleteButton = setButtonLoading(target, 'Menghapus...');
+      if (!restoreCategoryDeleteButton) return;
       try {
         var res = await api('/api/categories', {
           method: 'DELETE',
@@ -1746,6 +1840,8 @@
         toast('Kategori “' + delName + '” dihapus');
       } catch (error) {
         toast('Gagal menghapus kategori: ' + error.message);
+      } finally {
+        restoreCategoryDeleteButton();
       }
     } else if (act === 'carousel-prev' || act === 'carousel-next') {
       var rowEl = document.getElementById('featuredRow');
@@ -1876,6 +1972,8 @@
     } else if (act === 'confirmdel') {
       var targetProd = findProduct(state.deleting);
       var filtered = products.filter(function (x) { return x.kode !== state.deleting; });
+      var restoreDeleteButton = setButtonLoading(target, 'Menghapus...');
+      if (!restoreDeleteButton) return;
       try {
         await saveProducts(filtered);
         state.deleting = null;
@@ -1883,6 +1981,8 @@
         toast('Produk “' + (targetProd ? targetProd.nama : '') + '” dihapus');
       } catch (error) {
         toast('Gagal menghapus produk: ' + error.message);
+      } finally {
+        restoreDeleteButton();
       }
     } else if (act === 'back') {
       go('admin');
@@ -1897,7 +1997,13 @@
       var fXls = document.getElementById('f_xls');
       if (fXls) fXls.click();
     } else if (act === 'doimpor') {
-      await applyImport();
+      var restoreImportButton = setButtonLoading(target, 'Mengimpor...');
+      if (!restoreImportButton) return;
+      try {
+        await applyImport();
+      } finally {
+        restoreImportButton();
+      }
     } else if (act === 'exportxls') {
       exportExcel(false);
     } else if (act === 'dltemplate') {
@@ -2005,10 +2111,17 @@
 
   app.addEventListener('submit', async function (ev) {
     ev.preventDefault();
+    if (ev.target.getAttribute('data-loading') === 'true') return;
     if (ev.target.id === 'loginForm') {
       var username = ev.target.elements.username.value.trim();
       var password = ev.target.elements.password.value;
       state.loginUser = username;
+      var restoreLoginButton = setButtonLoading(
+        ev.submitter || ev.target.querySelector('button[type="submit"]'),
+        'Memproses...',
+        ev.target
+      );
+      if (!restoreLoginButton) return;
       try {
         var legacy = getLegacyProducts();
         await api('/api/session', {
@@ -2040,6 +2153,8 @@
           ? 'Username atau password salah. Periksa lagi lalu coba masuk kembali.'
           : error.message;
         render();
+      } finally {
+        restoreLoginButton();
       }
     } else if (ev.target.id === 'catForm') {
       var catNameVal = fieldVal('c_name').trim();
@@ -2055,6 +2170,12 @@
         return;
       }
       state.catErr = '';
+      var restoreCategoryButton = setButtonLoading(
+        ev.submitter || ev.target.querySelector('button[type="submit"]'),
+        'Menyimpan...',
+        ev.target
+      );
+      if (!restoreCategoryButton) return;
       try {
         if (state.editingCat) {
           var putRes = await api('/api/categories', {
@@ -2088,6 +2209,8 @@
       } catch (error) {
         state.catErr = error.message;
         render();
+      } finally {
+        restoreCategoryButton();
       }
     } else if (ev.target.id === 'prodForm') {
       captureForm();
@@ -2137,12 +2260,20 @@
       } else {
         next.unshift(rec);
       }
+      var restoreProductButton = setButtonLoading(
+        ev.submitter || ev.target.querySelector('button[type="submit"]'),
+        'Menyimpan...',
+        ev.target
+      );
+      if (!restoreProductButton) return;
       try {
         await saveProducts(next);
         toast(isEdit ? 'Perubahan disimpan' : 'Produk ditambahkan');
         go('admin');
       } catch (error) {
         toast('Gagal menyimpan produk: ' + error.message);
+      } finally {
+        restoreProductButton();
       }
     }
   });

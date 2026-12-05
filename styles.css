@@ -198,6 +198,166 @@ p {
   border-radius: 999px;
 }
 
+.loading-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: loadingSpinnerTurn 0.7s linear infinite;
+  will-change: transform, opacity;
+}
+
+.api-progress {
+  position: fixed;
+  z-index: 99999;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(139, 30, 30, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.api-progress.is-visible {
+  opacity: 1;
+}
+
+.api-progress::before {
+  content: "";
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: var(--maroon);
+  opacity: 0.65;
+  transform: translateX(-110%) scaleX(0.7);
+  transform-origin: left center;
+}
+
+.api-progress.is-visible::before {
+  animation: apiProgressTravel 1.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.initial-loading {
+  min-height: 100vh;
+  padding-top: 20px;
+  padding-bottom: 48px;
+}
+
+.initial-skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 56px;
+}
+
+.initial-skeleton-block {
+  position: relative;
+  overflow: hidden;
+  background: rgba(139, 30, 30, 0.08);
+}
+
+.initial-skeleton-block::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.68) 50%, transparent 80%);
+  content: "";
+  opacity: 0.25;
+  transform: translateX(-110%);
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.initial-skeleton-logo {
+  width: 142px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.initial-skeleton-nav {
+  width: min(42%, 380px);
+  height: 28px;
+  border-radius: 999px;
+}
+
+.initial-skeleton-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.initial-skeleton-hero {
+  height: clamp(170px, 28vw, 300px);
+  margin: 18px 0 30px;
+  border-radius: var(--radius-lg);
+}
+
+.initial-skeleton-heading {
+  width: min(260px, 60%);
+  height: 25px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.initial-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.initial-skeleton-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.initial-skeleton-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 13px;
+}
+
+.initial-skeleton-tag {
+  width: 64px;
+  height: 16px;
+  margin-top: 12px;
+  border-radius: 999px;
+}
+
+.initial-skeleton-title {
+  width: 88%;
+  height: 18px;
+  margin-top: 12px;
+  border-radius: 6px;
+}
+
+.initial-skeleton-price {
+  width: 48%;
+  height: 20px;
+  margin-top: 18px;
+  border-radius: 6px;
+}
+
+@media (max-width: 767px) {
+  .initial-skeleton-nav {
+    display: none;
+  }
+
+  .initial-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
 /* Badges & Headings */
 .kicker {
   display: inline-flex;
@@ -3005,6 +3165,42 @@ textarea.inp {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes loadingSpinnerTurn {
+  to {
+    transform: rotate(360deg);
+    opacity: 0.65;
+  }
+}
+
+@keyframes apiProgressTravel {
+  0% {
+    transform: translateX(-110%) scaleX(0.7);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(120%) scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(310%) scaleX(0.7);
+    opacity: 0.6;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(110%);
+    opacity: 0.2;
   }
 }
 
