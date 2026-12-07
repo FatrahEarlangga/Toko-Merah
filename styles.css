@@ -973,6 +973,8 @@ p {
 .hours-list b {
   color: var(--maroon);
   font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 /* Product Catalog */

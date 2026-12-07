@@ -30,10 +30,10 @@
   var MAPS_URL = 'https://maps.app.goo.gl/PvGs24HsdU44Firy7';
   var MAPS_EMBED_URL = 'https://www.google.com/maps?q=Toko+Merah+Condongcatur+Jl.+Sukoharjo+No.5+Condongcatur+Sleman&output=embed';
   var HOURS = [
-    ['Senin – Kamis', '08.00'],
-    ['Jumat', '09.00'],
-    ['Sabtu', '08.00'],
-    ['Minggu', '09.00']
+    ['Senin – Kamis', '08.00', '21.00'],
+    ['Jumat', '09.00', '21.00'],
+    ['Sabtu', '08.00', '21.00'],
+    ['Minggu', '09.00', '21.00']
   ];
 
   var IMG = {
@@ -375,7 +375,7 @@
     var todayIdx = todayScheduleIndex();
     return '<div class="hours-list">' + HOURS.map(function (row, idx) {
       var isToday = idx === todayIdx;
-      return '<div class="' + (isToday ? 'is-today' : '') + '"><span>' + esc(row[0]) + (isToday ? ' <small style="color:var(--maroon)">(Hari ini)</small>' : '') + '</span><b>Buka ' + esc(row[1]) + ' WIB</b></div>';
+      return '<div class="' + (isToday ? 'is-today' : '') + '"><span>' + esc(row[0]) + (isToday ? ' <small style="color:var(--maroon)">(Hari ini)</small>' : '') + '</span><b aria-label="Buka pukul ' + esc(row[1]) + ', tutup pukul ' + esc(row[2]) + ' WIB">' + esc(row[1]) + '–' + esc(row[2]) + ' WIB</b></div>';
     }).join('') + '</div>';
   }
 
