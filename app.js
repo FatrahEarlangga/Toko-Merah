@@ -225,7 +225,17 @@
         headers: headers,
         credentials: 'same-origin'
       }));
-      var body = await response.json();
+      var responseText = await response.text();
+      var body;
+      try {
+        body = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        var invalidResponse = new Error(response.status === 404
+          ? 'Endpoint server tidak ditemukan. Pastikan deployment aplikasi sudah diperbarui.'
+          : 'Server mengirim respons yang tidak valid.');
+        invalidResponse.status = response.status;
+        throw invalidResponse;
+      }
       if (!response.ok) {
         var error = new Error(body.error || 'Permintaan gagal.');
         error.status = response.status;
