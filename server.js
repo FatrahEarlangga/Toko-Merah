@@ -34,9 +34,6 @@ loadEnv();
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const DATABASE_URL = process.env.DATABASE_URL || '';
-if (!ADMIN_USERNAME || ADMIN_PASSWORD.length < 8) {
-  throw new Error('Set ADMIN_USERNAME and an ADMIN_PASSWORD of at least 8 characters in .env.');
-}
 if (!DATABASE_URL) {
   throw new Error('Set DATABASE_URL in .env.');
 }
@@ -186,6 +183,27 @@ async function initializeDatabase() {
     )
   `);
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_credentials (
+      id smallint PRIMARY KEY CHECK (id = 1),
+      username text NOT NULL UNIQUE,
+      password_salt text NOT NULL,
+      password_hash text NOT NULL
+    )
+  `);
+  const credentials = await pool.query('SELECT 1 FROM admin_credentials WHERE id = 1');
+  if (credentials.rowCount === 0) {
+    if (!ADMIN_USERNAME.trim() || ADMIN_USERNAME.trim().length > 50 ||
+        ADMIN_PASSWORD.length < 0 || ADMIN_PASSWORD.length > 128) {
+      throw new Error('First-time setup requires ADMIN_USERNAME (1-50 characters) and ADMIN_PASSWORD (8-128 characters) in .env.');
+    }
+    const salt = crypto.randomBytes(16).toString('hex');
+    const passwordHash = await hashPassword(ADMIN_PASSWORD, salt);
+    await pool.query(
+      'INSERT INTO admin_credentials (id, username, password_salt, password_hash) VALUES (1, $1, $2, $3) ON CONFLICT DO NOTHING',
+      [ADMIN_USERNAME.trim(), salt, passwordHash]
+    );
+  }
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS admin_login_attempts (
       ip text PRIMARY KEY,
       first_attempt timestamptz NOT NULL,
@@ -285,6 +303,34 @@ function getSessionToken(request) {
 
 function hashSessionToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function hashPassword(password, salt) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, {
+      N: 16384,
+      r: 8,
+      p: 1,
+      maxmem: 64 * 1024 * 1024
+    }, (error, derivedKey) => {
+      if (error) reject(error);
+      else resolve(derivedKey.toString('hex'));
+    });
+  });
+}
+
+async function verifyPassword(password, salt, expectedHash) {
+  const expected = Buffer.from(expectedHash, 'hex');
+  if (expected.length !== 64) return false;
+  const actual = Buffer.from(await hashPassword(password, salt), 'hex');
+  return crypto.timingSafeEqual(actual, expected);
+}
+
+async function getAdminCredentials() {
+  const result = await pool.query(
+    'SELECT username, password_salt, password_hash FROM admin_credentials WHERE id = 1'
+  );
+  return result.rows[0] || null;
 }
 
 async function isAuthenticated(request) {
@@ -520,7 +566,12 @@ async function handleApi(request, response, pathname) {
   }
 
   if (pathname === '/api/session' && request.method === 'GET') {
-    sendJson(response, 200, { authenticated: await isAuthenticated(request) });
+    const authenticated = await isAuthenticated(request);
+    const credentials = authenticated ? await getAdminCredentials() : null;
+    sendJson(response, 200, {
+      authenticated,
+      ...(credentials ? { username: credentials.username } : {})
+    });
     return;
   }
 
@@ -533,8 +584,14 @@ async function handleApi(request, response, pathname) {
       return;
     }
     const body = await readJson(request);
-    if (!body || typeof body.username !== 'string' || typeof body.password !== 'string' ||
-        !safeCompare(body.username, ADMIN_USERNAME) || !safeCompare(body.password, ADMIN_PASSWORD)) {
+    const credentials = await getAdminCredentials();
+    const validUsername = !!(body && typeof body.username === 'string' && credentials &&
+      body.username.length <= 50 &&
+      safeCompare(body.username, credentials.username));
+    const validPassword = !!(body && typeof body.password === 'string' && credentials &&
+      body.password.length <= 128 &&
+      await verifyPassword(body.password, credentials.password_salt, credentials.password_hash));
+    if (!validUsername || !validPassword) {
       await recordFailedLogin(ip);
       sendJson(response, 401, { error: 'Username atau password salah.' });
       return;
@@ -546,7 +603,73 @@ async function handleApi(request, response, pathname) {
       [hashSessionToken(token), new Date(Date.now() + SESSION_TTL)]
     );
     setSessionCookie(response, token, SESSION_TTL / 1000);
-    sendJson(response, 200, { authenticated: true });
+    sendJson(response, 200, { authenticated: true, username: credentials.username });
+    return;
+  }
+
+  if (pathname === '/api/admin/credentials' && request.method === 'POST') {
+    checkOrigin(request);
+    const token = getSessionToken(request);
+    if (!token || !await isAuthenticated(request)) {
+      sendJson(response, 401, { error: 'Admin session required.' });
+      return;
+    }
+    const body = await readJson(request);
+    const username = body && typeof body.username === 'string' ? body.username.trim() : '';
+    const currentPassword = body && typeof body.currentPassword === 'string' ? body.currentPassword : '';
+    const newPassword = body && typeof body.newPassword === 'string' ? body.newPassword : '';
+    const confirmPassword = body && typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
+    if (!username || username.length > 50) {
+      sendJson(response, 400, { error: 'Username wajib diisi dan maksimal 50 karakter.' });
+      return;
+    }
+    if (!currentPassword || currentPassword.length > 128) {
+      sendJson(response, 400, { error: 'Password saat ini wajib diisi.' });
+      return;
+    }
+    if (newPassword && (newPassword.length < 8 || newPassword.length > 128)) {
+      sendJson(response, 400, { error: 'Password baru harus terdiri dari 8-128 karakter.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      sendJson(response, 400, { error: 'Konfirmasi password baru tidak cocok.' });
+      return;
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const current = await client.query(
+        'SELECT username, password_salt, password_hash FROM admin_credentials WHERE id = 1 FOR UPDATE'
+      );
+      if (current.rowCount === 0) throw new Error('Admin credentials are not initialized.');
+      if (!await verifyPassword(currentPassword, current.rows[0].password_salt, current.rows[0].password_hash)) {
+        const error = new Error('Password saat ini salah.');
+        error.status = 403;
+        throw error;
+      }
+      let salt = current.rows[0].password_salt;
+      let passwordHash = current.rows[0].password_hash;
+      if (newPassword) {
+        salt = crypto.randomBytes(16).toString('hex');
+        passwordHash = await hashPassword(newPassword, salt);
+      }
+      await client.query(
+        'UPDATE admin_credentials SET username = $1, password_salt = $2, password_hash = $3 WHERE id = 1',
+        [username, salt, passwordHash]
+      );
+      await client.query(
+        'DELETE FROM admin_sessions WHERE token_hash <> $1',
+        [hashSessionToken(token)]
+      );
+      await client.query('COMMIT');
+      sendJson(response, 200, { username });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
     return;
   }
 

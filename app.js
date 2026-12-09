@@ -93,7 +93,9 @@
     imp: null,
     loginErr: '',
     loginUser: '',
-    showPassword: false
+    showPassword: false,
+    adminUsername: '',
+    accountErr: ''
   };
 
   var app = document.getElementById('app');
@@ -276,6 +278,7 @@
     arrow: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
     pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
@@ -689,9 +692,9 @@
       '<p>Silakan masuk untuk mengelola data produk.</p>' +
       '<form id="loginForm" class="login-form" novalidate>' +
       '<label class="login-field" for="login-user">Username' +
-      '<div class="login-input-wrap"><img src="' + IMG.user + '" alt=""><input id="login-user" name="username" autocomplete="username" placeholder="Masukkan Username" value="' + esc(state.loginUser) + '"></div></label>' +
+      '<div class="login-input-wrap"><img src="' + IMG.user + '" alt=""><input id="login-user" name="username" autocomplete="username" maxlength="50" placeholder="Masukkan Username" value="' + esc(state.loginUser) + '"></div></label>' +
       '<label class="login-field" for="login-pass">Password' +
-      '<div class="login-input-wrap"><img src="' + IMG.padlock + '" alt=""><input id="login-pass" name="password" type="' + (state.showPassword ? 'text' : 'password') + '" autocomplete="current-password" placeholder="Masukkan Password">' +
+      '<div class="login-input-wrap"><img src="' + IMG.padlock + '" alt=""><input id="login-pass" name="password" type="' + (state.showPassword ? 'text' : 'password') + '" autocomplete="current-password" maxlength="128" placeholder="Masukkan Password">' +
       '<button type="button" class="login-eye" data-act="eye" aria-label="' + (state.showPassword ? 'Sembunyikan password' : 'Tampilkan password') + '" aria-pressed="' + state.showPassword + '">' + icon(state.showPassword ? 'eyeOff' : 'eye', 19) + '</button></div></label>' +
       (state.loginErr ? '<p class="login-error" role="alert">' + esc(state.loginErr) + '</p>' : '') +
       '<button type="submit" class="btn solid" style="width:100%;margin-top:4px">Masuk ke Dashboard</button>' +
@@ -705,7 +708,8 @@
       ['admin', 'Dashboard & Produk', '<img src="' + IMG.adminHome + '" alt="">', activeRoute === 'admin' || activeRoute === 'edit'],
       ['tambah', 'Tambah Produk', '<img src="' + IMG.adminBox + '" alt="">', activeRoute === 'tambah'],
       ['kategori', 'Kelola Kategori', icon('tag', 19), activeRoute === 'kategori'],
-      ['impor', 'Impor Excel', '<img src="' + IMG.adminDownload + '" alt="">', activeRoute === 'impor']
+      ['impor', 'Impor Excel', '<img src="' + IMG.adminDownload + '" alt="">', activeRoute === 'impor'],
+      ['akun', 'Pengaturan Akun', icon('user', 19), activeRoute === 'akun']
     ];
 
     var sidebar = '<aside class="admin-sidebar">' +
@@ -1010,6 +1014,24 @@
     return adminShell('impor', content);
   }
 
+  function pageAccount() {
+    var content = '<div class="admin-topbar">' +
+      '<div><h1 class="page-title">Pengaturan Akun</h1><p class="page-lead">Perbarui username atau password admin yang tersimpan di database.</p></div></div>' +
+      '<section class="surface-card stack" style="gap:16px;max-width:680px">' +
+      '<div><h2>Ubah kredensial admin</h2><p>Masukkan password saat ini untuk mengonfirmasi perubahan. Kosongkan password baru jika hanya ingin mengganti username.</p></div>' +
+      '<form id="accountForm" class="stack" style="gap:14px" novalidate>' +
+      '<div class="form-col"><label class="l" for="account-username">Username baru</label><input class="inp" id="account-username" name="username" autocomplete="username" maxlength="50" value="' + esc(state.adminUsername) + '" required></div>' +
+      '<div class="form-col"><label class="l" for="account-current-password">Password saat ini</label><input class="inp" id="account-current-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></div>' +
+      '<div class="two">' +
+      '<div class="form-col"><label class="l" for="account-new-password">Password baru</label><input class="inp" id="account-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128"><small style="color:var(--muted)">Kosongkan jika tidak ingin mengganti password.</small></div>' +
+      '<div class="form-col"><label class="l" for="account-confirm-password">Konfirmasi password baru</label><input class="inp" id="account-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" maxlength="128" aria-describedby="account-password-match"><small id="account-password-match" class="account-password-match" aria-live="polite"></small></div>' +
+      '</div>' +
+      (state.accountErr ? '<p class="login-error" role="alert">' + esc(state.accountErr) + '</p>' : '') +
+      '<div class="form-actions"><button type="submit" class="btn solid">Simpan Perubahan</button></div>' +
+      '</form></section>';
+    return adminShell('akun', content);
+  }
+
   /* ====== Modals ====== */
   function productModalHtml() {
     var p = findProduct(state.viewing);
@@ -1070,9 +1092,10 @@
     tambah: function () { return pageForm(false); },
     edit: function () { return pageForm(true); },
     kategori: pageKategori,
-    impor: pageImpor
+    impor: pageImpor,
+    akun: pageAccount
   };
-  var ADMIN_ROUTES = { admin: 1, tambah: 1, edit: 1, kategori: 1, impor: 1 };
+  var ADMIN_ROUTES = { admin: 1, tambah: 1, edit: 1, kategori: 1, impor: 1, akun: 1 };
 
   function currentRoute() {
     var hash = (location.hash || '').slice(1);
@@ -1350,6 +1373,7 @@
     try {
       await api('/api/session', { method: 'DELETE' });
       state.admin = false;
+      state.adminUsername = '';
       toast(message || 'Anda sudah keluar');
       go('beranda');
     } catch (error) {
@@ -1397,6 +1421,7 @@
       try {
         var session = await api('/api/session');
         state.admin = !!(session && session.authenticated);
+        state.adminUsername = state.admin ? session.username || '' : '';
       } catch (error) {
         if (error.status !== 401) throw error;
       }
@@ -2156,6 +2181,19 @@
       state.aq = ev.target.value;
       state.adminPage = 1;
       refreshAdmin();
+    } else if (id === 'account-new-password' || id === 'account-confirm-password') {
+      var newPasswordInput = document.getElementById('account-new-password');
+      var confirmPasswordInput = document.getElementById('account-confirm-password');
+      var matchStatus = document.getElementById('account-password-match');
+      if (newPasswordInput && confirmPasswordInput && matchStatus) {
+        var hasPasswordValue = newPasswordInput.value || confirmPasswordInput.value;
+        var passwordsMatch = newPasswordInput.value === confirmPasswordInput.value;
+        matchStatus.textContent = !hasPasswordValue
+          ? ''
+          : passwordsMatch ? 'Password cocok.' : 'Password belum cocok.';
+        matchStatus.classList.toggle('is-match', !!hasPasswordValue && passwordsMatch);
+        matchStatus.classList.toggle('is-mismatch', !!hasPasswordValue && !passwordsMatch);
+      }
     }
   });
 
@@ -2223,11 +2261,12 @@
       if (!restoreLoginButton) return;
       try {
         var legacy = getLegacyProducts();
-        await api('/api/session', {
+        var session = await api('/api/session', {
           method: 'POST',
           body: JSON.stringify({ username: username, password: password })
         });
         state.admin = true;
+        state.adminUsername = session.username || username;
         if (legacy) {
           await api('/api/products/migrate', {
             method: 'POST',
@@ -2247,6 +2286,7 @@
             console.error('Failed to clear admin session after login error.', cleanupError);
           }
           state.admin = false;
+          state.adminUsername = '';
         }
         state.loginErr = error.status === 401
           ? 'Username atau password salah. Periksa lagi lalu coba masuk kembali.'
@@ -2254,6 +2294,63 @@
         render();
       } finally {
         restoreLoginButton();
+      }
+    } else if (ev.target.id === 'accountForm') {
+      var accountUsername = ev.target.elements.username.value.trim();
+      var currentPassword = ev.target.elements.currentPassword.value;
+      var newPassword = ev.target.elements.newPassword.value;
+      var confirmPassword = ev.target.elements.confirmPassword.value;
+      state.adminUsername = accountUsername;
+      if (!accountUsername || accountUsername.length > 50) {
+        state.accountErr = 'Username wajib diisi dan maksimal 50 karakter.';
+        render();
+        return;
+      }
+      if (!currentPassword) {
+        state.accountErr = 'Password saat ini wajib diisi.';
+        render();
+        return;
+      }
+      if (newPassword && newPassword.length < 8) {
+        state.accountErr = 'Password baru tidak memenuhi ketentuan.';
+        render();
+        return;
+      }
+      if (newPassword.length > 128 || currentPassword.length > 128) {
+        state.accountErr = 'Password maksimal 128 karakter.';
+        render();
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        state.accountErr = 'Konfirmasi password baru tidak cocok.';
+        render();
+        return;
+      }
+      var restoreAccountButton = setButtonLoading(
+        ev.submitter || ev.target.querySelector('button[type="submit"]'),
+        'Menyimpan...',
+        ev.target
+      );
+      if (!restoreAccountButton) return;
+      state.accountErr = '';
+      try {
+        var updatedAccount = await api('/api/admin/credentials', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: accountUsername,
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+            confirmPassword: confirmPassword
+          })
+        });
+        state.adminUsername = updatedAccount.username;
+        toast('Kredensial admin berhasil diperbarui');
+        render();
+      } catch (error) {
+        state.accountErr = error.message;
+        render();
+      } finally {
+        restoreAccountButton();
       }
     } else if (ev.target.id === 'catForm') {
       var catNameVal = fieldVal('c_name').trim();

@@ -2322,6 +2322,19 @@ textarea.inp {
   margin-top: 3px;
 }
 
+.account-password-match {
+  color: var(--bad);
+  font-size: 11.5px;
+}
+
+.account-password-match:empty {
+  display: none;
+}
+
+.account-password-match.is-match {
+  color: var(--ok);
+}
+
 .drop {
   border: 2px dashed rgba(139, 30, 30, 0.28);
   border-radius: 16px;
